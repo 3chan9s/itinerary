@@ -313,7 +313,7 @@
     function draw(){
       var inp=el.querySelector('[name=k]');if(inp)typed[cur0]=inp.value;
       var h=HELP[cur],val=typed[cur]!=null?typed[cur]:getKey(cur);
-      el.innerHTML='<form class="cfmb" style="max-height:86vh;overflow:auto"><p class="cfmt">写真・文章の読み取り</p>'
+      el.innerHTML='<form class="cfmb" style="max-height:86vh;overflow:auto"><div style="display:flex;align-items:center;gap:10px;margin:0 0 6px"><p class="cfmt" style="margin:0">写真・文章の読み取り</p><button type="button" data-x2 aria-label="閉じる" style="margin-left:auto;flex:none;width:36px;height:36px;border:0;border-radius:50%;background:var(--soft);color:var(--mute);font:500 22px/1 sans-serif;padding:0">×</button></div>'
         +'<p class="cfms" style="margin:0 0 10px">予約メールのスクリーンショットや文章から、予定や予約を読み取る機能です。使うAIを選んで、そのAPIキーを入れてください。</p>'
         +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px;min-height:40px"><b style="font-size:14px">使うAI</b>'
         +'<div style="position:relative;width:128px;height:40px"><div class="ddm '+(open?'open':'')+'"><button type="button" class="ddh" data-dd="1" aria-expanded="'+open+'"><span>'+aiName(cur)+'</span><span class="ddi" aria-hidden="true">'+(open?DD_X:DD_IC)+'</span></button>'
@@ -334,6 +334,7 @@
       var f=el.querySelector('form');
       f.onsubmit=function(e){e.preventDefault();var v=f.elements.k.value.trim();try{if(v)localStorage.setItem(KEYS[cur],v);else localStorage.removeItem(KEYS[cur]);localStorage.setItem('shiori-ai',cur)}catch(x){}location.reload()};
       el.querySelector('[data-x]').onclick=function(){el.remove()};
+      el.querySelector('[data-x2]').onclick=function(){el.remove()};
       var d=el.querySelector('[data-del]');if(d)d.onclick=function(){try{localStorage.removeItem(KEYS[cur])}catch(x){}location.reload()};
       el.querySelector('[data-dd]').onclick=function(){open=!open;draw()};
       el.querySelectorAll('[data-ai]').forEach(function(b){b.onclick=function(){cur=b.dataset.ai;open=false;draw()}});

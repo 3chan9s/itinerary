@@ -36,9 +36,6 @@ PATCHES = [
      '<script>window.__BUILD="@V@"</script>\n<script src="firebase-config.js?v=@V@"></script>\n<script src="shim.js?v=@V@"></script>\n<script>'),
     # 「見られる人」→ 招待リンク（ウェブ版は旅行ごとに本当にメンバーだけが見られる）
     ("function visBox(v,it){", "function visBox(v,it){if(window.__WEB)return window.__inviteBox(v,it);"),
-    # 設定メニューに Gemini キーとログアウト
-    ("""<button type="button" class="btn wide ghost" data-a="close">閉じる</button></div>`;$('scrim').classList.add('on')}""",
-     """${window.__WEB?window.__webMenu():''}<button type="button" class="btn wide ghost" data-a="close">閉じる</button></div>`;$('scrim').classList.add('on')}"""),
     # 文言
     ("保存と共有にはClaudeへのサインインが必要です。Claudeでこのページを開くと、同行者と一緒に編集できます。",
      "Firebaseの設定がまだです。firebase-config.js を設定してください（READMEを参照）。"),
