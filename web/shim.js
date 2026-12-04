@@ -1,0 +1,189 @@
+/* たびのしおり ウェブアプリ版
+   Claude 上で使っている window.claude.use(...) を、
+   Firebase（保存・共有・ログイン）、Gemini API（写真・文章の読み取り）、
+   ブラウザの音声認識（音声入力）で置き換えます。 */
+(function(){
+  'use strict';
+  window.__WEB = 1;
+  var V = '10.12.2';
+  var cfg = window.FIREBASE_CONFIG;
+  var configured = !!(cfg && cfg.apiKey && !/YOUR_/.test(cfg.apiKey) && cfg.projectId && !/YOUR_/.test(cfg.projectId));
+  var KEY_NAME = 'shiori-gemini-key';
+
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function rnd(n){var a=new Uint8Array(n||12);crypto.getRandomValues(a);return Array.from(a,function(b){return b.toString(36).padStart(2,'0')}).join('').slice(0,n||16)}
+  function cerr(code,msg){var e=new Error(msg||code);e.code=code;return e}
+  function getKey(){try{return localStorage.getItem(KEY_NAME)||''}catch(e){return''}}
+
+  /* ---------- ログイン画面 ---------- */
+  var loginEl=null;
+  function showLogin(AU,auth){
+    if(loginEl){loginEl.style.display='flex';return}
+    loginEl=document.createElement('div');
+    loginEl.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center';
+    loginEl.innerHTML='<div style="font:900 32px/1.2 \'Zen Kaku Gothic New\',sans-serif">たびのしおり</div><p style="margin:0;color:var(--mute)">みんなで作って、旅行中はサッと見る。</p><button type="button" class="btn" id="webLogin" style="min-width:240px">Googleでログイン</button><p id="webLoginMsg" class="hint" style="margin:0;min-height:1.4em"></p>';
+    document.body.appendChild(loginEl);
+    loginEl.querySelector('#webLogin').onclick=function(){
+      var p=new AU.GoogleAuthProvider();var msg=loginEl.querySelector('#webLoginMsg');msg.textContent='';
+      AU.signInWithPopup(auth,p).catch(function(e){
+        var c=e&&e.code||'';
+        if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'){AU.signInWithRedirect(auth,p).catch(function(){msg.textContent='ログインできませんでした。SafariやChromeで開いてお試しください。'});return}
+        if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;
+        msg.textContent=c==='auth/unauthorized-domain'?'このURLがFirebaseのログイン許可リストにありません（READMEの手順を確認してください）。':'ログインできませんでした（'+c+'）。';
+      });
+    };
+  }
+  function hideLogin(){if(loginEl)loginEl.style.display='none'}
+
+  /* ---------- Firebase の準備 ---------- */
+  var ready = (async function(){
+    if(!configured) return null;
+    var base='https://www.gstatic.com/firebasejs/'+V+'/';
+    var mods=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+    var A=mods[0],AU=mods[1],F=mods[2];
+    var app=A.initializeApp(cfg);
+    var auth=AU.getAuth(app);
+    var fs=F.initializeFirestore(app,{ignoreUndefinedProperties:true});
+    try{await AU.getRedirectResult(auth)}catch(e){}
+    var user=await new Promise(function(res){
+      AU.onAuthStateChanged(auth,function(u){if(u){hideLogin();res(u)}else showLogin(AU,auth)});
+    });
+    var uid=user.uid;
+    try{await F.setDoc(F.doc(fs,'people',uid),{name:user.displayName||(user.email||'').split('@')[0]||'',at:Date.now()},{merge:true})}catch(e){}
+    /* 招待リンク（#j-旅行ID-招待コード）で開いたときは、その旅行に参加する */
+    var m=/^#j-([a-z0-9]+)-([a-z0-9]+)$/.exec(location.hash);
+    if(m){
+      var upd={members:F.arrayUnion(uid)};upd['joins.'+uid]=m[2];
+      try{await F.updateDoc(F.doc(fs,'trips',m[1]),upd)}catch(e){}
+      history.replaceState(null,'','#t-'+m[1]);
+      setTimeout(function(){dispatchEvent(new HashChangeEvent('hashchange'))},0);
+    }
+    return {AU:AU,auth:auth,F:F,fs:fs,user:user,uid:uid};
+  })().catch(function(e){console.error(e);return null});
+
+  /* ---------- db（Firestore） ---------- */
+  var cache=new Map();
+  function mapErr(e){var c=e&&e.code||'';return cerr(c==='unavailable'?'unavailable':c==='resource-exhausted'?'quota_exceeded':c==='permission-denied'?'permission_denied':'error',e&&e.message)}
+  function makeDb(b){
+    var F=b.F,fs=b.fs,uid=b.uid;
+    function wrapSnap(s){return{docs:s.docs.map(function(d){var x=d.data();cache.set(d.ref.path,x);return{id:d.id,data:function(){return x}}}),metadata:{fromCache:s.metadata.fromCache}}}
+    function wrap(p){return p.catch(function(e){throw mapErr(e)})}
+    function docRef(path){
+      var r=F.doc(fs,path),isTrip=/^trips\/[^/]+$/.test(path),isPeople=/^people\//.test(path);
+      return{
+        set:function(d){
+          d=Object.assign({},d);
+          if(isTrip){
+            var old=cache.get(path);
+            if(old){if(old.inv&&!d.inv)d.inv=old.inv;if(old.joins&&!d.joins)d.joins=old.joins}
+            if(!d.inv)d.inv=rnd(16);
+            d.members=Array.isArray(d.members)?d.members.slice():[];
+            if(d.members.indexOf(uid)<0)d.members.push(uid);
+          }
+          return wrap(isPeople?F.setDoc(r,d,{merge:true}):F.setDoc(r,d));
+        },
+        update:function(d){return wrap(F.updateDoc(r,d))},
+        delete:function(){return wrap(F.deleteDoc(r))},
+        get:function(){return wrap(F.getDoc(r)).then(function(s){var x=s.exists()?s.data():undefined;return{id:s.id,exists:s.exists(),data:function(){return x}}})}
+      };
+    }
+    function col(path){
+      var ref=F.collection(fs,path);
+      var q=path==='trips'?F.query(ref,F.where('members','array-contains',uid)):ref;
+      return{
+        doc:function(id){return docRef(path+'/'+id)},
+        onSnapshot:function(cb,er){return F.onSnapshot(q,function(s){cb(wrapSnap(s))},function(e){if(er)er(mapErr(e))})},
+        get:function(){return wrap(F.getDocs(q)).then(wrapSnap)}
+      };
+    }
+    return Object.freeze({collection:col,doc:docRef});
+  }
+  function makeUser(b){
+    var F=b.F,fs=b.fs;
+    return Object.freeze({
+      id:async function(){return b.uid},
+      can:async function(){return true},
+      profiles:async function(ids){var o={};await Promise.all((ids||[]).map(async function(i){try{var s=await F.getDoc(F.doc(fs,'people',i));o[i]={name:s.exists()&&s.data().name||''}}catch(e){o[i]={name:''}}}));return o}
+    });
+  }
+
+  /* ---------- 読み取り（Gemini API） ---------- */
+  function b64(blob){return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){res(String(fr.result).split(',')[1]||'')};fr.onerror=rej;fr.readAsDataURL(blob)})}
+  function makeSample(){
+    var k=getKey();if(!k)return null;
+    return Object.freeze({
+      limits:async function(){return{images:6}},
+      json:async function(prompt,o){
+        o=o||{};var parts=[{text:prompt}];
+        for(var i=0;i<(o.images||[]).length;i++){var bl=o.images[i];parts.push({inline_data:{mime_type:bl.type||'image/jpeg',data:await b64(bl)}})}
+        var r;
+        try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(k),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:{responseMimeType:'application/json',temperature:0.2}})})}
+        catch(e){throw cerr('error')}
+        if(r.status===429)throw cerr('rate_limited');
+        if(!r.ok)throw cerr('error','Gemini '+r.status);
+        var j=await r.json();
+        var c=(j.candidates||[])[0];var txt=c&&c.content&&c.content.parts?c.content.parts.map(function(p){return p.text||''}).join(''):'';
+        if(!txt)throw cerr('empty_completion');
+        try{return JSON.parse(txt.replace(/^\s*```(?:json)?\s*/,'').replace(/\s*```\s*$/,''))}catch(e){throw cerr('invalid_json')}
+      }
+    });
+  }
+
+  /* ---------- 音声入力（ブラウザの音声認識） ---------- */
+  function makeDict(){
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+    var rec=null,fin=[],par=[],st=[];
+    function emit(a,x){a.forEach(function(f){try{f(x)}catch(e){}})}
+    return Object.freeze({
+      onFinal:function(f){fin.push(f)},onPartial:function(f){par.push(f)},onState:function(f){st.push(f)},
+      start:function(){return new Promise(function(res,rej){
+        var started=false;rec=new SR();rec.lang='ja-JP';rec.interimResults=true;rec.continuous=true;
+        rec.onstart=function(){started=true;emit(st,{state:'listening'});res()};
+        rec.onresult=function(e){var it='';for(var i=e.resultIndex;i<e.results.length;i++){var x=e.results[i];if(x.isFinal)emit(fin,{text:x[0].transcript});else it+=x[0].transcript}emit(par,{text:it})};
+        rec.onerror=function(e){var c=(e.error==='not-allowed'||e.error==='service-not-allowed')?'not_granted':'error';if(!started)rej(cerr(c))};
+        rec.onend=function(){rec=null;emit(st,{state:'idle'})};
+        try{rec.start()}catch(e){rej(cerr('error'))}
+      })},
+      stop:async function(){if(rec)rec.stop()}
+    });
+  }
+
+  /* ---------- window.claude の代わり ---------- */
+  var nsCache={};
+  window.claude=Object.freeze({use:async function(name){
+    if(name==='sample')return makeSample();
+    if(name==='dictation')return makeDict();
+    if(name==='assets')return null;
+    var b=await ready;if(!b)return null;
+    if(name==='db')return nsCache.db||(nsCache.db=makeDb(b));
+    if(name==='user')return nsCache.user||(nsCache.user=makeUser(b));
+    return null;
+  }});
+
+  /* ---------- 設定メニューに足す項目 ---------- */
+  window.__webMenu=function(){
+    return '<div class="dlab" style="margin-top:14px">ウェブ版の設定</div>'
+      +'<button type="button" class="mrow" data-web="gemini"><span>写真・文章の読み取り（Gemini）</span><span aria-hidden="true">'+(getKey()?'設定済み':'未設定')+' ›</span></button>'
+      +(configured?'<button type="button" class="mrow" data-web="logout"><span>ログアウト</span><span aria-hidden="true">›</span></button>':'');
+  };
+  window.__inviteBox=function(v,it){
+    if(!it||!v||!v.inv)return '<div class="f" style="margin-top:6px"><span>一緒に使う人</span><p class="hint" style="margin:0">保存すると、招待リンクを作れます。</p></div>';
+    var u=location.origin+location.pathname+'#j-'+v.id+'-'+v.inv;var n=Array.isArray(v.members)?v.members.length:1;
+    return '<div class="f" style="margin-top:6px"><span>一緒に使う人（いま'+n+'人）</span><p class="hint" style="margin:0 0 8px">招待リンクを開いてGoogleでログインした人が、この旅行を見たり編集したりできます。リンクを知っている人は誰でも参加できるので、送る相手に気をつけてください。ほかの旅行は見えません。</p><button type="button" class="btn ghost wide" data-copy="'+esc(u)+'">招待リンクをコピー</button></div>';
+  };
+  function keyDialog(){
+    var el=document.createElement('div');el.className='cfm on';el.setAttribute('role','dialog');
+    el.innerHTML='<form class="cfmb"><p class="cfmt">Gemini APIキー</p><p class="cfms">Google AI Studio で無料で作れます。キーはこの端末のブラウザにだけ保存されます。空にして保存すると読み取りをオフにします。</p><label class="fl" style="margin:0 0 14px"><span class="k">APIキー</span><input name="k" autocomplete="off" spellcheck="false" value="'+esc(getKey())+'"></label><div class="foot"><button type="submit" class="btn">保存</button><button type="button" class="btn ghost" data-x>キャンセル</button></div></form>';
+    document.body.appendChild(el);
+    var f=el.querySelector('form');
+    f.onsubmit=function(e){e.preventDefault();var v=f.elements.k.value.trim();try{if(v)localStorage.setItem(KEY_NAME,v);else localStorage.removeItem(KEY_NAME)}catch(x){}location.reload()};
+    el.querySelector('[data-x]').onclick=function(){el.remove()};
+    el.onclick=function(e){if(e.target===el)el.remove()};
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-web]');if(!b)return;
+    e.stopPropagation();
+    if(b.dataset.web==='gemini')keyDialog();
+    else if(b.dataset.web==='logout')ready.then(function(x){if(x)x.AU.signOut(x.auth).then(function(){location.hash='';location.reload()})});
+  },true);
+})();
