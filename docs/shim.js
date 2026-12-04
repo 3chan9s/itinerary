@@ -218,10 +218,13 @@
   }});
 
   /* ---------- 設定メニューに足す項目 ---------- */
+  function row(key,label,state){
+    return '<button type="button" class="mrow" data-web="'+key+'" style="font-size:15px;gap:10px"><span style="text-align:left">'+label+'</span><span style="display:flex;align-items:center;gap:6px;flex:none">'+(state?'<small style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--mute)">'+state+'</small>':'')+'<span style="font-size:20px;line-height:1">›</span></span></button>';
+  }
   window.__webMenu=function(){
     return '<div class="dlab" style="margin-top:14px">ウェブ版の設定</div>'
-      +'<button type="button" class="mrow" data-web="gemini"><span>写真・文章の読み取り（Gemini）</span><span aria-hidden="true">'+(getKey()?'設定済み':'未設定')+' ›</span></button>'
-      +(configured?'<button type="button" class="mrow" data-web="logout"><span>ログアウト</span><span aria-hidden="true">›</span></button>':'');
+      +row('gemini','写真・文章の読み取り（Gemini）',getKey()?'設定済み':'未設定')
+      +(configured?row('logout','ログアウト',''):'');
   };
   window.__inviteBox=function(v,it){
     if(!it||!v||!v.inv)return '<div class="f" style="margin-top:6px"><span>一緒に使う人</span><p class="hint" style="margin:0">保存すると、招待リンクを作れます。</p></div>';
@@ -230,11 +233,32 @@
   };
   function keyDialog(){
     var el=document.createElement('div');el.className='cfm on';el.setAttribute('role','dialog');
-    el.innerHTML='<form class="cfmb"><p class="cfmt">Gemini APIキー</p><p class="cfms">Google AI Studio で無料で作れます。キーはこの端末のブラウザにだけ保存されます。空にして保存すると読み取りをオフにします。</p><label class="fl" style="margin:0 0 14px"><span class="k">APIキー</span><input name="k" autocomplete="off" spellcheck="false" value="'+esc(getKey())+'"></label><div class="foot"><button type="submit" class="btn">保存</button><button type="button" class="btn ghost" data-x>キャンセル</button></div></form>';
+    var li='style="margin:0 0 6px"';
+    el.innerHTML='<form class="cfmb" style="max-height:86vh;overflow:auto"><p class="cfmt">写真・文章の読み取り（Gemini）</p>'
+      +'<p class="cfms" style="margin:0 0 10px">予約メールのスクリーンショットや文章から、予定や予約を読み取る機能です。Google の Gemini API を無料枠で使います。</p>'
+      +'<div style="font-size:14px;font-weight:700;margin:12px 0 6px">APIキーの作り方</div>'
+      +'<ol style="margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.55">'
+      +'<li '+li+'><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--c);font-weight:700">Google AI Studio のAPIキーのページ</a>を開き、Googleアカウントでログインします。</li>'
+      +'<li '+li+'>「APIキーを作成」を押します。プロジェクトを聞かれたら「Default Gemini Project」などを選びます。</li>'
+      +'<li '+li+'>できたキーの横のコピーボタンを押して、下の欄に貼り付けて「保存」します。</li>'
+      +'</ol>'
+      +'<div style="font-size:14px;font-weight:700;margin:12px 0 6px">注意</div>'
+      +'<ul style="margin:0 0 14px;padding-left:20px;font-size:13px;line-height:1.55;color:var(--mute)">'
+      +'<li '+li+'>「お支払い情報を設定」をしなければ無料のままです。上限を超えても請求はされず、その日は使えなくなるだけです。</li>'
+      +'<li '+li+'>キーは他の人に教えないでください。この端末のブラウザにだけ保存され、同行者はそれぞれ自分のキーを入れます。</li>'
+      +'<li '+li+'>無料枠では、送った写真や文章が Google のサービス改善に使われることがあります。気になる部分は隠したスクリーンショットを使ってください。</li>'
+      +'<li '+li+'>「混み合っています」と出たときは、少し時間をおいて試してください。</li>'
+      +'</ul>'
+      +'<label class="fl" style="margin:0 0 14px"><span class="k">APIキー</span><input name="k" autocomplete="off" spellcheck="false" placeholder="AQ.… または AIza…" value="'+esc(getKey())+'"></label>'
+      +'<div class="foot"><button type="submit" class="btn">保存</button><button type="button" class="btn ghost" data-x>キャンセル</button></div>'
+      +(getKey()?'<button type="button" class="btn ghost wide" data-del style="margin-top:10px;color:#d23b3b">キーを削除して読み取りをオフにする</button>':'')
+      +'</form>';
     document.body.appendChild(el);
     var f=el.querySelector('form');
-    f.onsubmit=function(e){e.preventDefault();var v=f.elements.k.value.trim();try{if(v)localStorage.setItem(KEY_NAME,v);else localStorage.removeItem(KEY_NAME)}catch(x){}location.reload()};
+    var save=function(v){try{if(v)localStorage.setItem(KEY_NAME,v);else localStorage.removeItem(KEY_NAME)}catch(x){}location.reload()};
+    f.onsubmit=function(e){e.preventDefault();save(f.elements.k.value.trim())};
     el.querySelector('[data-x]').onclick=function(){el.remove()};
+    var d=el.querySelector('[data-del]');if(d)d.onclick=function(){save('')};
     el.onclick=function(e){if(e.target===el)el.remove()};
   }
   document.addEventListener('click',function(e){
