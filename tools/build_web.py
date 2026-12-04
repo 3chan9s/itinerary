@@ -5,6 +5,7 @@
 
 Claude 版を更新したら、これを実行し直すとウェブ版にも反映されます。
 """
+import hashlib
 import pathlib
 import shutil
 
@@ -28,7 +29,7 @@ PATCHES = [
     # Claude の代わりになるスクリプトを、アプリ本体より前に読み込む
     ('<div class="toast" id="toast" role="status"></div>\n<script>',
      '<div class="toast" id="toast" role="status"></div>\n'
-     '<script src="firebase-config.js"></script>\n<script src="shim.js"></script>\n<script>'),
+     '<script src="firebase-config.js?v=@V@"></script>\n<script src="shim.js?v=@V@"></script>\n<script>'),
     # 「見られる人」→ 招待リンク（ウェブ版は旅行ごとに本当にメンバーだけが見られる）
     ("function visBox(v,it){", "function visBox(v,it){if(window.__WEB)return window.__inviteBox(v,it);"),
     # 設定メニューに Gemini キーとログアウト
@@ -48,11 +49,13 @@ PATCHES = [
 
 def main():
     html = SRC.read_text(encoding="utf-8")
+    # 更新したときに古いファイルが使われないよう、中身に合わせた番号を付ける
+    v = hashlib.sha1((ROOT / "web" / "shim.js").read_bytes() + (OUT / "firebase-config.js").read_bytes()).hexdigest()[:10]
     for old, new in PATCHES:
         n = html.count(old)
         if n != 1:
             raise SystemExit(f"置き換え対象が {n} 件見つかりました（1件のはず）: {old[:60]!r}")
-        html = html.replace(old, new)
+        html = html.replace(old, new.replace("@V@", v))
     OUT.mkdir(exist_ok=True)
     (OUT / "index.html").write_text(html, encoding="utf-8")
     shutil.copy(ROOT / "web" / "shim.js", OUT / "shim.js")
