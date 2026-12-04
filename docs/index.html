@@ -281,8 +281,8 @@ html,body{overscroll-behavior-y:none}
 <div class="imv" id="imv" role="dialog" aria-modal="true" aria-label="画像"><img id="imvImg" alt=""><button type="button" class="btn" id="imvX">閉じる</button></div>
 <div class="cfm" id="cfm" role="alertdialog" aria-modal="true" aria-labelledby="cfmT"><div class="cfmb"><p id="cfmT" class="cfmt"></p><p id="cfmS" class="cfms"></p><div class="foot"><button type="button" class="btn danger" id="cfmOk">削除する</button><button type="button" class="btn ghost" id="cfmNo">キャンセル</button></div></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="firebase-config.js?v=e912df4391"></script>
-<script src="shim.js?v=e912df4391"></script>
+<script src="firebase-config.js?v=d3affa62f2"></script>
+<script src="shim.js?v=d3affa62f2"></script>
 <script>
 {
 const COLORS=[['空','#3d6fcc','#3b9fc8'],['赤','#c8323f','#f07a84'],['夕焼け','#e0573d','#f2994a'],['桜','#d4467c','#f08cb0'],['森','#3c8549','#7cc26a'],['夜','#4b4fb3','#8a8ff0'],['墨','#7d8596','#b9c0cd']];
@@ -468,7 +468,7 @@ numify(document.body);
 const AIRC=[[/ヒースロー|ガトウィック|スタンステッド|ルートン|heathrow|gatwick|stansted/i,'ロンドン'],[/成田|羽田|haneda|narita/i,'東京'],[/関西国際|関空|伊丹|itami|kix/i,'大阪'],[/シャルル|ド・?ゴール|オルリー|cdg|orly/i,'パリ'],[/スキポール|schiphol/i,'アムステルダム'],[/仁川|金浦|incheon|gimpo/i,'ソウル'],[/桃園|松山空港|taoyuan/i,'台北'],[/jfk|ケネディ|ラガーディア|ニューアーク/i,'ニューヨーク'],[/中部国際|セントレア/i,'名古屋'],[/新千歳/i,'札幌'],[/那覇空港/i,'那覇'],[/福岡空港/i,'福岡'],[/ザベンテム|zaventem/i,'ブリュッセル']];
 const IATA=[[/成田|narita/i,'NRT'],[/羽田|haneda/i,'HND'],[/関西国際|関空|kansai/i,'KIX'],[/伊丹|itami/i,'ITM'],[/中部国際|セントレア/i,'NGO'],[/新千歳/i,'CTS'],[/福岡空港/i,'FUK'],[/那覇空港/i,'OKA'],[/ヒースロー|heathrow/i,'LHR'],[/ガトウィック|gatwick/i,'LGW'],[/スタンステッド|stansted/i,'STN'],[/ルートン|luton/i,'LTN'],[/シャルル|ド・?ゴール|cdg/i,'CDG'],[/オルリー|orly/i,'ORY'],[/スキポール|schiphol/i,'AMS'],[/フランクフルト.*空港|frankfurt airport/i,'FRA'],[/ミュンヘン.*空港|munich airport/i,'MUC'],[/ブリュッセル.*空港|ザベンテム|zaventem/i,'BRU'],[/仁川|incheon/i,'ICN'],[/金浦|gimpo/i,'GMP'],[/桃園|taoyuan/i,'TPE'],[/松山空港/i,'TSA'],[/香港.*空港/i,'HKG'],[/チャンギ|changi/i,'SIN'],[/スワンナプーム/i,'BKK'],[/ドンムアン/i,'DMK'],[/北京首都/i,'PEK'],[/大興/i,'PKX'],[/浦東/i,'PVG'],[/虹橋空港/i,'SHA'],[/jfk|ケネディ/i,'JFK'],[/ロサンゼルス.*空港|lax/i,'LAX'],[/ドバイ.*空港/i,'DXB'],[/イスタンブール.*空港/i,'IST'],[/ヘルシンキ.*空港/i,'HEL'],[/ローマ.*空港|フィウミチーノ/i,'FCO'],[/バルセロナ.*空港/i,'BCN'],[/マドリード.*空港|バラハス/i,'MAD'],[/チューリッヒ.*空港/i,'ZRH'],[/ウィーン.*空港/i,'VIE']];
 function iataOf(t,n){n=String(n||'');const m=/\(([A-Z]{3})\)|（([A-Z]{3})）|\b([A-Z]{3})\b/.exec(n);if(m)return m[1]||m[2]||m[3];const c=t&&t.iata&&t.iata[n];if(c)return c;for(const[re,x]of IATA)if(re.test(n))return x;return''}
-function placeLbl(t,n){if(!n)return'';const c=iataOf(t,n);return c&&/空港|airport|\b[A-Z]{3}\b|\([A-Z]{3}\)/i.test(n)?`${cityOf(t,n)} (${c})`:n}
+function placeLbl(t,n){if(!n)return'';const c=iataOf(t,n);if(!(c&&/空港|airport|\b[A-Z]{3}\b|\([A-Z]{3}\)/i.test(n)))return n;const city=String(cityOf(t,n)).replace(/\s*[（(]\s*[A-Z]{3}\s*[)）]\s*/g,' ').replace(new RegExp('\\s*\\b'+c+'\\b\\s*'),' ').trim();return city?`${city} (${c})`:c}
 function cityGuess(n){n=String(n||'').trim();for(const[re,c]of AIRC)if(re.test(n))return c;const x=n.replace(/\s*(国際空港|空港|中央駅|駅|港|international airport|airport|station)$/i,'').trim();return x||n}
 function cityOf(t,n){const m=t&&t.cities&&typeof t.cities==='object'?t.cities:{};return m[n]||cityGuess(n)}
 const cityAsk=new Set();

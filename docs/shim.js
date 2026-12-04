@@ -135,7 +135,7 @@
   /* 読み取り中のボタンに、使っているモデルと経過秒数を出す */
   var stT=null,st0=0,stTxt='';
   function status(t){stTxt=t;if(!stT){st0=Date.now();stT=setInterval(paint,1000)}paint()}
-  function paint(){var b=document.querySelector('[data-qa="run"]');if(!b||!b.disabled){clearInterval(stT);stT=null;return}b.textContent='読み取り中… '+Math.round((Date.now()-st0)/1000)+'秒（'+stTxt+'）'}
+  function paint(){var b=document.querySelector('[data-qa="run"]');if(!b||!b.disabled){clearInterval(stT);stT=null;return}b.style.whiteSpace='nowrap';b.title=stTxt;b.textContent='読み取り中… '+Math.round((Date.now()-st0)/1000)+'秒'+(/再試行/.test(stTxt)?'（再試行）':'')}
   function makeSample(){
     var k=getKey();if(!k)return null;
     return Object.freeze({
