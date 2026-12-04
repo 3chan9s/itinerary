@@ -1,4 +1,7 @@
-"""Claude 版の index.html から、ウェブアプリ版 docs/index.html を作ります。
+"""Claude 版（claude/index.html）から、ウェブアプリ版（docs/）を作ります。
+
+docs/ はこのスクリプトが作るフォルダです。直接書き換えず、
+claude/ か web/ を直してから実行してください。
 
 使い方（リポジトリの一番上で）:
     python3 tools/build_web.py
@@ -10,7 +13,8 @@ import pathlib
 import shutil
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SRC = ROOT / "index.html"
+SRC = ROOT / "claude" / "index.html"
+WEB = ROOT / "web"
 OUT = ROOT / "docs"
 
 HEAD_ADD = """<title>たびのしおり</title>
@@ -52,7 +56,7 @@ PATCHES = [
 def main():
     html = SRC.read_text(encoding="utf-8")
     # 更新したときに古いファイルが使われないよう、中身に合わせた番号を付ける
-    v = hashlib.sha1((ROOT / "web" / "shim.js").read_bytes() + (OUT / "firebase-config.js").read_bytes()).hexdigest()[:10]
+    v = hashlib.sha1((WEB / "shim.js").read_bytes() + (WEB / "firebase-config.js").read_bytes()).hexdigest()[:10]
     for old, new in PATCHES:
         n = html.count(old)
         if n != 1:
@@ -60,9 +64,12 @@ def main():
         html = html.replace(old, new.replace("@V@", v))
     OUT.mkdir(exist_ok=True)
     (OUT / "index.html").write_text(html, encoding="utf-8")
-    shutil.copy(ROOT / "web" / "shim.js", OUT / "shim.js")
+    shutil.copy(WEB / "shim.js", OUT / "shim.js")
+    shutil.copy(WEB / "firebase-config.js", OUT / "firebase-config.js")
+    for f in (WEB / "static").iterdir():
+        shutil.copy(f, OUT / f.name)
     (OUT / "version.json").write_text('{"v":"%s"}\n' % v, encoding="utf-8")
-    print("docs/index.html を作りました")
+    print("docs/ を作りました")
 
 
 if __name__ == "__main__":
