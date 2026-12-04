@@ -539,6 +539,7 @@ ${cur||'(まだありません)'}
 ${curB||'(まだありません)'}
 
 ルール:
+- 【最優先】末尾の「文章」はユーザー自身の補足です。写真の見た目や推測と食い違うときは、必ず文章の内容に従う。特に乗り物の種類（「バス」とあれば cat は "バス"、move は "バス"。「電車」「鉄道」なら "鉄道"、「飛行機」なら "航空券"）、時刻、日付、どの便かは文章を優先する。写真に複数の便が写っていて文章で時刻が指定されていれば、その便だけを登録する。
 ${q.mode==='book'?'- 【重要】ユーザーは「予約」として登録しようとしています。内容はすべて op "book"(今ある予約と同じなら "bookupdate")にし、"add" "update" "delete" は使わないこと。日程に同じ予定があっても、予約として "book" を作ること。\n':''}- 写真が複数あるときは全部を見比べ、同じ予約・同じ予定が複数の写真に写っていれば1件にまとめ、それぞれの写真の情報を合わせる。
 - 今ある日程や予約と同じものは新しく作らない。足りない情報(時刻・予約番号・住所など)が写真にあれば、日程は "update"、予約は {"op":"bookupdate","id":"今ある予約のid","changes":{ 予約の追加と同じ項目のうち補う項目だけ }} にする。
 - 予約確認メール・eチケット・ホテルやレストランの予約画面など「予約」の内容は op "book" にする(日程への反映はアプリが自動で行うので、同じ内容の op "add" は作らない)。今ある予約と同じもの(同じ便名・日付など)は作らない。往復の航空券は行きと帰りで別々の "book" にする。乗り継ぎがあれば legs に1便ずつ入れ、date/time は最初の便の出発、end/endDay は最後の便の到着にする。ホテルは time=チェックイン、end=チェックアウト時刻、endDay=チェックアウト日。
@@ -550,7 +551,7 @@ ${q.mode==='book'?'- 【重要】ユーザーは「予約」として登録し�
 - 終わりの時刻が始まりと別の日なら endDay にその日付を入れる。
 - ${t.abroad?'move の fromTz と toTz は、出発地・到着地がある国の時間帯を候補のIANA名から選ぶ。時刻はそれぞれ現地時刻として扱う。':'fromTz と toTz は "Asia/Tokyo"。'}
 
-文章:
+文章（ユーザーの補足。写真より優先）:
 ${text.slice(0,600)||'(なし。写真から読み取ってください)'}`;
   const tok=S.qaTok=(S.qaTok||0)+1;q.busy=true;q.msg='';q.items=null;qaRefresh();
   try{let opts={modelTier:IM.length?'default':'quick'};if(IM.length){const lim=S.sample.limits?await S.sample.limits().catch(()=>null):null;if(lim&&!lim.images){q.msg='この環境では写真の読み取りが使えません。文章で入力してください。';return}const mx=lim&&typeof lim.images==='number'?lim.images:(lim&&typeof lim.maxImages==='number'?lim.maxImages:6);opts.images=IM.slice(0,Math.max(1,mx))}const res=await Promise.race([S.sample.json(prompt,opts),new Promise((_,ng)=>setTimeout(()=>ng({code:'timeout'}),120000))]);if(S.qaTok!==tok)return;const raw=Array.isArray(res)?res.map(x=>Object.assign({op:'add'},x)):(res&&Array.isArray(res.ops)?res.ops:(res&&Array.isArray(res.items)?res.items.map(x=>Object.assign({op:'add'},x)):[]));
@@ -565,7 +566,7 @@ ${text.slice(0,600)||'(なし。写真から読み取ってください)'}`;
         if(n.ptype==='move'){if('from' in c)n.from=str(c.from,60);if('to' in c)n.to=str(c.to,60);if('move' in c&&MOVES.includes(c.move)&&c.move)n.move=c.move;if('fromTz' in c)n.fromTz=okTz(c.fromTz);if('toTz' in c)n.toTz=okTz(c.toTz)}else if('place' in c)n.place=str(c.place,120);
         if('endDay' in c||'day' in c||'end' in c){const ed=sd(c.endDay)||('endDay' in c?n.day:(o.endOff?addDays(n.day,Number(o.endOff)||0):n.day));n.endOff=n.end?off(n.day,ed,n.ptype==='move'?-1:0,n.ptype==='move'?2:1):0}
         delete n.id;n.at=Date.now();out.push({op:'upd',id:o.id,next:n});continue}
-      if(x.op==='book'){const cat=BOOKCATS.includes(x.cat)?x.cat:'その他';const lg=(Array.isArray(x.legs)?x.legs:[]).filter(l=>l&&typeof l==='object').slice(0,6).map(l=>({num:str(l.num,40),from:str(l.from,60),to:str(l.to,60),day:sd(l.day),time:stt(l.time),end:stt(l.end),endOff:stt(l.end)?off(sd(l.day),sd(l.endDay)||sd(l.day),-1,3):0,fromTz:okTz(l.fromTz),toTz:okTz(l.toTz)}));
+      if(x.op==='book'){let cat=BOOKCATS.includes(x.cat)?x.cat:'その他';{const hs=[/バス/.test(text)&&'バス',/(飛行機|フライト|航空券)/.test(text)&&'航空券',/(電車|鉄道|新幹線|列車)/.test(text)&&'鉄道',/レンタカー/.test(text)&&'レンタカー'].filter(Boolean);if(hs.length===1&&TRANS[cat])cat=hs[0]}const lg=(Array.isArray(x.legs)?x.legs:[]).filter(l=>l&&typeof l==='object').slice(0,6).map(l=>({num:str(l.num,40),from:str(l.from,60),to:str(l.to,60),day:sd(l.day),time:stt(l.time),end:stt(l.end),endOff:stt(l.end)?off(sd(l.day),sd(l.endDay)||sd(l.day),-1,3):0,fromTz:okTz(l.fromTz),toTz:okTz(l.toTz)}));
         const d={cat,title:str(x.title,80)||cat,num:str(x.num,40),date:sd(x.date),time:stt(x.time),end:stt(x.end),endOff:0,from:TRANS[cat]?str(x.from,60):'',to:TRANS[cat]?str(x.to,60):'',fromTz:okTz(x.fromTz),toTz:okTz(x.toTz),code:str(x.code,60),addr:str(x.addr,300),memo:str(x.memo,300),legs:cat==='航空券'&&lg.length>1?lg:[]};
         if(d.legs.length){const a=d.legs[0],z=d.legs[d.legs.length-1];d.date=d.date||a.day;d.time=d.time||a.time;d.from=d.from||a.from;d.to=d.to||z.to;d.end=z.end||d.end;d.fromTz=a.fromTz;d.toTz=z.toTz;if(!d.num)d.num=d.legs.map(l=>l.num).filter(Boolean).join(' / ');const za=z.day?addDays(z.day,z.endOff):'';d.endOff=d.end&&d.date&&za?off(d.date,za,-1,14):0}else d.endOff=d.end?off(d.date,sd(x.endDay)||d.date,-1,14):0;
         if(!t.abroad){d.fromTz='Asia/Tokyo';d.toTz='Asia/Tokyo';d.legs.forEach(l=>{l.fromTz='Asia/Tokyo';l.toTz='Asia/Tokyo'})}
