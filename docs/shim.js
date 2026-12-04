@@ -117,7 +117,7 @@
         o=o||{};var parts=[{text:prompt}];
         for(var i=0;i<(o.images||[]).length;i++){var bl=o.images[i];parts.push({inline_data:{mime_type:bl.type||'image/jpeg',data:await b64(bl)}})}
         var r;
-        try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(k),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:{responseMimeType:'application/json',temperature:0.2}})})}
+        try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:{responseMimeType:'application/json',temperature:0.2}})})}
         catch(e){throw cerr('error')}
         if(r.status===429)throw cerr('rate_limited');
         if(!r.ok)throw cerr('error','Gemini '+r.status);
