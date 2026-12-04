@@ -120,17 +120,22 @@
         if(!r.ok)return ['gemini-2.5-flash'];
         var j=await r.json();
         var ms=(j.models||[]).filter(function(m){return (m.supportedGenerationMethods||[]).indexOf('generateContent')>=0}).map(function(m){return String(m.name||'').replace(/^models\//,'')});
-        var fl=ms.filter(function(n){return /^gemini-\d+(\.\d+)?-flash$/.test(n)});
-        if(!fl.length)fl=ms.filter(function(n){return /^gemini-.*flash/.test(n)&&!/(image|tts|audio|live|lite|exp|preview|thinking)/.test(n)});
-        if(!fl.length)fl=ms.filter(function(n){return /^gemini-.*flash/.test(n)});
         var ver=function(n){var m=/gemini-(\d+(?:\.\d+)?)/.exec(n);return m?parseFloat(m[1]):0};
-        fl.sort(function(a,b){return ver(b)-ver(a)});
-        if(fl.indexOf('gemini-2.5-flash')<0&&ms.indexOf('gemini-2.5-flash')>=0)fl.push('gemini-2.5-flash');
+        var byVer=function(x,y){return ver(y)-ver(x)};
+        /* 速い順：Flash-Lite → Flash（どちらも正式版を優先） */
+        var lite=ms.filter(function(n){return /^gemini-\d+(\.\d+)?-flash-lite$/.test(n)}).sort(byVer);
+        var fl=ms.filter(function(n){return /^gemini-\d+(\.\d+)?-flash$/.test(n)}).sort(byVer);
+        fl=lite.slice(0,1).concat(fl.slice(0,2));
+        if(!fl.length)fl=ms.filter(function(n){return /^gemini-.*flash/.test(n)&&!/(image|tts|audio|live|exp|thinking)/.test(n)}).sort(byVer).slice(0,3);
         return fl.length?fl:['gemini-2.5-flash'];
       }catch(e){return ['gemini-2.5-flash']}
     })();
     return modelP;
   }
+  /* 読み取り中のボタンに、使っているモデルと経過秒数を出す */
+  var stT=null,st0=0,stTxt='';
+  function status(t){stTxt=t;if(!stT){st0=Date.now();stT=setInterval(paint,1000)}paint()}
+  function paint(){var b=document.querySelector('[data-qa="run"]');if(!b||!b.disabled){clearInterval(stT);stT=null;return}b.textContent='読み取り中… '+Math.round((Date.now()-st0)/1000)+'秒（'+stTxt+'）'}
   function makeSample(){
     var k=getKey();if(!k)return null;
     return Object.freeze({
@@ -148,8 +153,11 @@
         outer:for(var mi=0;mi<models.length;mi++){
           model=models[mi];
           for(var tr=0;tr<2;tr++){
-            try{r=await fetch(GBASE+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:mkBody(model,!noThink[model])})}
-            catch(e){r=null;last='通信できませんでした';continue}
+            status(model.replace(/^gemini-/,'')+(tr||mi?' で再試行':''));
+            var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},40000);
+            try{r=await fetch(GBASE+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:mkBody(model,!noThink[model]),signal:ac.signal})}
+            catch(e){r=null;last=e&&e.name==='AbortError'?'40秒たっても返事がありませんでした / '+model:'通信できませんでした';clearTimeout(tm);if(e&&e.name==='AbortError')break;continue}
+            clearTimeout(tm);
             if(r.ok)break outer;
             var t='';try{var ej=await r.json();t=ej&&ej.error&&(ej.error.status||ej.error.message)||''}catch(x){}
             last='Gemini '+r.status+(t?' '+t:'')+' / '+model;
