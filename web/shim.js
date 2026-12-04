@@ -117,7 +117,7 @@
     modelP=(async function(){
       try{
         var r=await fetch(GBASE+'models?pageSize=200',{headers:{'x-goog-api-key':k}});
-        if(!r.ok)return 'gemini-2.5-flash';
+        if(!r.ok)return ['gemini-2.5-flash'];
         var j=await r.json();
         var ms=(j.models||[]).filter(function(m){return (m.supportedGenerationMethods||[]).indexOf('generateContent')>=0}).map(function(m){return String(m.name||'').replace(/^models\//,'')});
         var fl=ms.filter(function(n){return /^gemini-\d+(\.\d+)?-flash$/.test(n)});
@@ -125,8 +125,9 @@
         if(!fl.length)fl=ms.filter(function(n){return /^gemini-.*flash/.test(n)});
         var ver=function(n){var m=/gemini-(\d+(?:\.\d+)?)/.exec(n);return m?parseFloat(m[1]):0};
         fl.sort(function(a,b){return ver(b)-ver(a)});
-        return fl[0]||'gemini-2.5-flash';
-      }catch(e){return 'gemini-2.5-flash'}
+        if(fl.indexOf('gemini-2.5-flash')<0&&ms.indexOf('gemini-2.5-flash')>=0)fl.push('gemini-2.5-flash');
+        return fl.length?fl:['gemini-2.5-flash'];
+      }catch(e){return ['gemini-2.5-flash']}
     })();
     return modelP;
   }
@@ -137,12 +138,23 @@
       json:async function(prompt,o){
         o=o||{};var parts=[{text:prompt}];
         for(var i=0;i<(o.images||[]).length;i++){var bl=o.images[i];parts.push({inline_data:{mime_type:bl.type||'image/jpeg',data:await b64(bl)}})}
-        var model=await pickModel(k);
-        var r;
-        try{r=await fetch(GBASE+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:{responseMimeType:'application/json',temperature:0.2}})})}
-        catch(e){throw cerr('error','通信できませんでした')}
-        if(r.status===429)throw cerr('rate_limited');
-        if(!r.ok){var t='';try{var ej=await r.json();t=ej&&ej.error&&(ej.error.status||ej.error.message)||''}catch(x){}throw cerr('error','Gemini '+r.status+(t?' '+t:'')+' / '+model)}
+        var models=(await pickModel(k)).slice(0,4),body=JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:{responseMimeType:'application/json',temperature:0.2}});
+        var r=null,last='',model='';
+        /* 混み合っている（503など）ときは、少し待ってやり直し、だめなら別のモデルで試す */
+        outer:for(var mi=0;mi<models.length;mi++){
+          model=models[mi];
+          for(var tr=0;tr<2;tr++){
+            try{r=await fetch(GBASE+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:body})}
+            catch(e){r=null;last='通信できませんでした';continue}
+            if(r.ok)break outer;
+            var t='';try{var ej=await r.json();t=ej&&ej.error&&(ej.error.status||ej.error.message)||''}catch(x){}
+            last='Gemini '+r.status+(t?' '+t:'')+' / '+model;
+            if(r.status===503||r.status===500||r.status===429){await new Promise(function(ok){setTimeout(ok,1500)});continue}
+            if(r.status===404||r.status===403)break;
+            throw cerr('error',last);
+          }
+        }
+        if(!r||!r.ok)throw cerr(r&&r.status===429?'rate_limited':'error',last||'Gemini');
         var j=await r.json();
         var c=(j.candidates||[])[0];var txt=c&&c.content&&c.content.parts?c.content.parts.map(function(p){return p.text||''}).join(''):'';
         if(!txt)throw cerr('empty_completion');
