@@ -562,8 +562,8 @@ ${q.mode==='book'?'- 【重要】ユーザーは「予約」として登録し�
 
 文章:
 ${text.slice(0,600)||'(なし。写真から読み取ってください)'}`;
-  q.busy=true;q.msg='';q.items=null;qaRefresh();
-  try{let opts={modelTier:IM.length?'default':'quick'};if(IM.length){const lim=S.sample.limits?await S.sample.limits().catch(()=>null):null;if(lim&&!lim.images){q.msg='この環境では写真の読み取りが使えません。文章で入力してください。';return}const mx=lim&&typeof lim.images==='number'?lim.images:(lim&&typeof lim.maxImages==='number'?lim.maxImages:6);opts.images=IM.slice(0,Math.max(1,mx))}const res=await S.sample.json(prompt,opts);const raw=Array.isArray(res)?res.map(x=>Object.assign({op:'add'},x)):(res&&Array.isArray(res.ops)?res.ops:(res&&Array.isArray(res.items)?res.items.map(x=>Object.assign({op:'add'},x)):[]));
+  const tok=S.qaTok=(S.qaTok||0)+1;q.busy=true;q.msg='';q.items=null;qaRefresh();
+  try{let opts={modelTier:IM.length?'default':'quick'};if(IM.length){const lim=S.sample.limits?await S.sample.limits().catch(()=>null):null;if(lim&&!lim.images){q.msg='この環境では写真の読み取りが使えません。文章で入力してください。';return}const mx=lim&&typeof lim.images==='number'?lim.images:(lim&&typeof lim.maxImages==='number'?lim.maxImages:6);opts.images=IM.slice(0,Math.max(1,mx))}const res=await Promise.race([S.sample.json(prompt,opts),new Promise((_,ng)=>setTimeout(()=>ng({code:'timeout'}),120000))]);if(S.qaTok!==tok)return;const raw=Array.isArray(res)?res.map(x=>Object.assign({op:'add'},x)):(res&&Array.isArray(res.ops)?res.ops:(res&&Array.isArray(res.items)?res.items.map(x=>Object.assign({op:'add'},x)):[]));
     const sd=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';const stt=v=>{v=String(v||'');const m=/^(\d{1,2}):(\d{2})$/.exec(v);return m&&+m[1]<24&&+m[2]<60?m[1].padStart(2,'0')+':'+m[2]:''};const str=(v,n)=>String(v==null?'':v).slice(0,n);
     const off=(a,b,lo,hi)=>{if(!a||!b)return 0;const n=Math.round((pd(b)-pd(a))/864e5);return Math.max(lo,Math.min(hi,n))};
     const out=[];let dup=0;
@@ -589,9 +589,9 @@ ${text.slice(0,600)||'(なし。写真から読み取ってください)'}`;
       if(out.some(o=>o.op==='add'&&o.day===sd(x.day)&&o.time===stt(x.time)&&String(o.title||'').replace(/\s/g,'')===String(x.title||'').replace(/\s/g,'')&&(o.type==='move')===(x.type==='move')))continue;
       out.push({op:'add',type:x.type==='move'?'move':'spot',day:sd(x.day),time:stt(x.time),end:stt(x.end),endDay:sd(x.endDay),title:str(x.title,80),place:str(x.place,120),move:MOVES.includes(x.move)&&x.move?x.move:(x.type==='move'?'電車':''),from:str(x.from,60),to:str(x.to,60),fromTz:okTz(x.fromTz),toTz:okTz(x.toTz),memo:str(x.memo,300)})}
     q.items=out;if(!out.length&&dup)q.msg='写真の予約はすべて登録済みでした。';else if(!out.length)q.msg='読み取れる追加・変更・削除がありませんでした。日付や時刻、予定の名前を入れて書いてみてください。'}
-  catch(e){const c=e&&e.code;if(c==='not_granted'||c==='sampling_disabled'||c==='not_declared'||c==='capability_disabled'||c==='capability_removed'){S.sample=null}
-    q.msg=c==='rate_limited'?'混み合っています。少し待ってからもう一度お試しください。':c==='invalid_json'||c==='empty_completion'?'うまく読み取れませんでした。書き方を変えてもう一度お試しください。':c==='cancelled'?'':c==='not_granted'?'Claudeの利用が許可されなかったため、文字入力は使えません。':'読み取りに失敗しました。もう一度お試しください。'+(e&&e.message&&e.code==='error'?'（'+e.message+'）':'')}
-  finally{q.busy=false;qaRefresh()}}
+  catch(e){if(S.qaTok!==tok)return;const c=e&&e.code;if(c==='not_granted'||c==='sampling_disabled'||c==='not_declared'||c==='capability_disabled'||c==='capability_removed'){S.sample=null}
+    q.msg=c==='timeout'?'時間がかかりすぎたので中止しました。写真を減らすか、もう一度お試しください。':c==='rate_limited'?'混み合っています。少し待ってからもう一度お試しください。':c==='invalid_json'||c==='empty_completion'?'うまく読み取れませんでした。書き方を変えてもう一度お試しください。':c==='cancelled'?'':c==='not_granted'?'Claudeの利用が許可されなかったため、文字入力は使えません。':'読み取りに失敗しました。もう一度お試しください。'+(e&&e.message&&e.code==='error'?'（'+e.message+'）':'')}
+  finally{if(S.qaTok===tok){q.busy=false;qaRefresh()}}}
 function qaCommit(){const t=trip(),q=S.qa;if(!t||!q.items)return;const off=(a,b,lo,hi)=>{if(!a||!b)return 0;const n=Math.round((pd(b)-pd(a))/864e5);return Math.max(lo,Math.min(hi,n))};let na=0,nu=0,nd=0,first='';
   let nb=0;q.items.forEach(x=>{if(x.op==='bupd'){const data=x.next;const res=bookPlan(t,x.id,data);if(res.id)data.plan=res.id;if(res.ids)data.plans=res.ids;data.at=Date.now();setItem(t.id,x.id,data);nu++;return}if(x.op==='book'){const bid=rid();const data=Object.assign({kind:'book',plan:'',plans:[]},x.data);const res=bookPlan(t,bid,data);if(res.id)data.plan=res.id;if(res.ids)data.plans=res.ids;data.at=Date.now();setItem(t.id,bid,data);nb++;if(!first&&data.date)first=data.date;return}
     if(x.op==='del'){write('i/'+x.id,()=>itemRef(t.id,x.id).delete());nd++;return}
@@ -709,7 +709,7 @@ function openSheet(kind,it){const t=trip();if(kind==='new')kind=S.lastAdd||'plan
       openSheet('book',d);requestAnimationFrame(()=>{const SH=$('sheet');SH.scrollTop=sy;const sc=SH.querySelector('.rtsc');if(sc&&ad){const k=+ad.dataset.legadd;const el=SH.querySelectorAll('.rtc.tr')[k];if(el)sc.scrollTo({left:el.offsetLeft-sc.offsetLeft-8,behavior:'smooth'})}})},true);
     f.elements.cat.addEventListener('change',()=>{closePick();const sy=$('sheet').scrollTop;openSheet('book',bookDraft(f));requestAnimationFrame(()=>{$('sheet').scrollTop=sy})})}if(kind==='plan')imgEditor(f);if(kind==='plan')movePicker(f,t,{noTz:true,lab:['開始','終了'],offs:[0,1],rel:['','','翌日',''],auto:false});
   const ab=f.querySelector('[name=abroad]');if(ab)ab.addEventListener('change',()=>f.classList.toggle('abroad',ab.checked));}
-function closeSheet(){const P=$('pick');if(P)P.classList.remove('on');$('sheet').style.paddingBottom='';closePick=()=>{};$('scrim').classList.remove('on');editing=null}
+function closeSheet(){if(S.qa&&S.qa.busy){S.qaTok=(S.qaTok||0)+1;S.qa.busy=false;S.qa.msg=''}const P=$('pick');if(P)P.classList.remove('on');$('sheet').style.paddingBottom='';closePick=()=>{};$('scrim').classList.remove('on');editing=null}
 function submit(e){e.preventDefault();closePick();const f=e.target,g=n=>{const el=f.elements[n];return el?String(el.value).trim():''};const t=trip();if(!editing)return;const{kind,id}=editing;
   const bad=[...f.querySelectorAll('input[required]')].find(x=>!x.value.trim());if(bad){bad.focus();toast('必須の項目を入力してください');return}
   if(kind==='trip'){let st=[];try{st=JSON.parse(g('stops'))}catch(e){}st=st.map(x=>({name:String(x.name||'').slice(0,40),tz:okTz(x.tz),date:String(x.date||'')})).slice(0,22);if(!st[0]||!st[0].date){toast('出発日を選んでください');return}
