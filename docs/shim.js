@@ -14,8 +14,25 @@
     }).catch(function(){});
   }catch(e){}
   var V = '10.12.2';
-  var cfg = window.FIREBASE_CONFIG;
-  var configured = !!(cfg && cfg.apiKey && !/YOUR_/.test(cfg.apiKey) && cfg.projectId && !/YOUR_/.test(cfg.projectId));
+  /* ---------- 保存先（Firebase）の設定：使う人がそれぞれ自分の Firebase を入れる ---------- */
+  var FB_KEY='shiori-fb',FB_LIST='shiori-fb-list';
+  function okCfg(c){return !!(c&&typeof c==='object'&&/^[A-Za-z0-9_.\-]{10,}$/.test(c.apiKey||'')&&/^[a-z0-9-]{3,40}$/.test(c.projectId||'')&&/^[0-9]+:[0-9]+:web:[0-9a-f]+$/.test(c.appId||'')&&/^[a-z0-9.\-]+$/.test(c.authDomain||''))}
+  function pick(c){return{apiKey:c.apiKey,authDomain:c.authDomain||(c.projectId+'.firebaseapp.com'),projectId:c.projectId,appId:c.appId}}
+  function parseCfg(t){
+    t=String(t||'');var o={};
+    try{var j=JSON.parse(t);if(j&&typeof j==='object')o=j}catch(e){}
+    ['apiKey','authDomain','projectId','appId'].forEach(function(k){if(!o[k]){var m=new RegExp(k+'["\']?\\s*[:=]\\s*["\']([^"\']+)["\']').exec(t);if(m)o[k]=m[1].trim()}});
+    if(!o.authDomain&&o.projectId)o.authDomain=o.projectId+'.firebaseapp.com';
+    o=pick(o);return okCfg(o)?o:null;
+  }
+  function loadJ(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+  function cfgList(){var l=loadJ(FB_LIST);return Array.isArray(l)?l.filter(okCfg).map(pick):[]}
+  function saveCfg(c){c=pick(c);try{localStorage.setItem(FB_KEY,JSON.stringify(c));var l=cfgList().filter(function(x){return x.projectId!==c.projectId});l.unshift(c);localStorage.setItem(FB_LIST,JSON.stringify(l.slice(0,10)))}catch(e){}}
+  function encCfg(c){return btoa(JSON.stringify([c.apiKey,c.projectId,c.appId,c.authDomain===c.projectId+'.firebaseapp.com'?'':c.authDomain])).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  function decCfg(s){try{var a=JSON.parse(atob(s.replace(/-/g,'+').replace(/_/g,'/')));var c=pick({apiKey:a[0],projectId:a[1],appId:a[2],authDomain:a[3]||''});return okCfg(c)?c:null}catch(e){return null}}
+  var JOIN=/^#j-([a-z0-9]+)-([a-z0-9]+)(?:~([A-Za-z0-9_-]+))?$/.exec(location.hash);
+  var cfg=loadJ(FB_KEY);if(!okCfg(cfg))cfg=null;else cfg=pick(cfg);
+  var configured=!!cfg;
   var KEY_NAME = 'shiori-gemini-key';
 
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -47,9 +64,58 @@
   }
   function hideLogin(){if(loginEl)loginEl.style.display='none'}
 
+  /* ---------- 最初の設定画面（自分の Firebase を入れる） ---------- */
+  var RULES_URL='https://github.com/3chan9s/itinerary/blob/main/web/firestore.rules';
+  function setupHtml(msg){
+    var li='style="margin:0 0 8px"';
+    return '<div style="max-width:560px;margin:0 auto;padding:28px 20px 40px">'
+      +'<div style="font:900 30px/1.2 \'Zen Kaku Gothic New\',sans-serif;margin-bottom:6px">たびのしおり</div>'
+      +'<p style="margin:0 0 18px;color:var(--mute)">使い始める前に、データを保存する場所として、あなた自身の Firebase（Google の無料サービス）を用意してください。旅行のデータはあなたの Firebase に保存されます。</p>'
+      +'<p class="note" style="margin:0 0 16px">同行者から<b>招待リンク</b>をもらった人は、この準備はいりません。そのリンクを開いてください。</p>'
+      +'<div style="font-weight:700;margin:0 0 8px">準備の手順（無料・10分ほど）</div>'
+      +'<ol style="margin:0 0 16px;padding-left:20px;font-size:14px;line-height:1.6">'
+      +'<li '+li+'><a href="https://console.firebase.google.com/" target="_blank" rel="noopener" style="color:var(--c);font-weight:700">Firebase コンソール</a>を開き、Google アカウントでログインして「プロジェクトを作成」。Google アナリティクスはオフで大丈夫です。</li>'
+      +'<li '+li+'>「セキュリティ」→「Authentication」→「始める」→「ログイン方法」で <b>Google</b> を有効にして保存。</li>'
+      +'<li '+li+'>同じ画面の「設定」→「承認済みドメイン」→「ドメインの追加」で <b>'+esc(location.hostname)+'</b> を追加。</li>'
+      +'<li '+li+'>「Database と Storage」→「Firestore」→「データベースを作成」。場所は <b>asia-northeast1（東京）</b>、「本番環境モード」で作成。バックアップのチェックは入れません。</li>'
+      +'<li '+li+'>Firestore の「ルール」タブで、最初の文を全部消して<a href="'+RULES_URL+'" target="_blank" rel="noopener" style="color:var(--c);font-weight:700">このルール</a>を貼り付け、「公開」。</li>'
+      +'<li '+li+'>「設定」→「全般」→ 下の「マイアプリ」で <b>&lt;/&gt;</b>（ウェブ）を押し、名前を付けて「アプリを登録」。表示された <b>firebaseConfig</b> のコードを丸ごとコピーして、下の欄に貼り付けます。</li>'
+      +'</ol>'
+      +'<p class="hint" style="margin:0 0 10px">「アップグレード」や「Blaze プラン」は選ばないでください。無料の Spark プランのままなら料金はかかりません。</p>'
+      +'<label class="fl fla" style="margin:0 0 10px"><span class="k">firebaseConfig を貼り付け</span><textarea id="fbIn" spellcheck="false" autocomplete="off" style="min-height:150px;font:500 13px/1.5 ui-monospace,monospace" placeholder="const firebaseConfig = {\n  apiKey: &quot;…&quot;,\n  authDomain: &quot;…&quot;,\n  projectId: &quot;…&quot;,\n  …\n};"></textarea></label>'
+      +'<p id="fbMsg" class="hint" style="margin:0 0 12px;min-height:1.4em;color:#e5484d">'+esc(msg||'')+'</p>'
+      +'<button type="button" class="btn wide" id="fbSave">この Firebase を使う</button>'
+      +'</div>';
+  }
+  function showSetup(msg){
+    var el=document.createElement('div');
+    el.style.cssText='position:fixed;inset:0;z-index:110;background:var(--bg);overflow:auto';
+    el.innerHTML=setupHtml(msg);document.body.appendChild(el);
+    el.querySelector('#fbSave').onclick=function(){
+      var c=parseCfg(el.querySelector('#fbIn').value);
+      if(!c){el.querySelector('#fbMsg').textContent='読み取れませんでした。apiKey・projectId・appId が入ったコードを丸ごと貼り付けてください。';return}
+      saveCfg(c);location.reload();
+    };
+    return new Promise(function(){});
+  }
+  function askSwitch(nc){
+    return new Promise(function(res){
+      var el=document.createElement('div');el.className='cfm on';el.style.zIndex='120';
+      el.innerHTML='<div class="cfmb"><p class="cfmt">招待された旅行を開きます</p><p class="cfms">この旅行は、招待した人の Firebase（<b>'+esc(nc.projectId)+'</b>）に保存されています。保存先をそちらに切り替えて参加しますか？<br>（あとで設定の「保存先」から元に戻せます）</p><div class="foot"><button type="button" class="btn" data-ok>参加する</button><button type="button" class="btn ghost" data-no>やめる</button></div></div>';
+      document.body.appendChild(el);
+      el.querySelector('[data-ok]').onclick=function(){el.remove();res(true)};
+      el.querySelector('[data-no]').onclick=function(){el.remove();res(false)};
+    });
+  }
+
   /* ---------- Firebase の準備 ---------- */
   var ready = (async function(){
-    if(!configured) return null;
+    var lc=JOIN&&JOIN[3]?decCfg(JOIN[3]):null;
+    if(lc&&(!cfg||cfg.projectId!==lc.projectId)){
+      if(!cfg||await askSwitch(lc)){saveCfg(lc);cfg=lc;configured=true}
+      else{history.replaceState(null,'','#');JOIN=null}
+    }
+    if(!cfg)await showSetup();
     var base='https://www.gstatic.com/firebasejs/'+V+'/';
     var mods=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
     var A=mods[0],AU=mods[1],F=mods[2];
@@ -63,7 +129,7 @@
     var uid=user.uid;
     try{await F.setDoc(F.doc(fs,'people',uid),{name:user.displayName||(user.email||'').split('@')[0]||'',at:Date.now()},{merge:true})}catch(e){}
     /* 招待リンク（#j-旅行ID-招待コード）で開いたときは、その旅行に参加する */
-    var m=/^#j-([a-z0-9]+)-([a-z0-9]+)$/.exec(location.hash);
+    var m=JOIN;
     if(m){
       var upd={members:F.arrayUnion(uid)};upd['joins.'+uid]=m[2];
       try{await F.updateDoc(F.doc(fs,'trips',m[1]),upd)}catch(e){}
@@ -285,12 +351,13 @@
   }
   window.__webMenu=function(){
     return '<div class="dlab" style="margin-top:14px">ウェブ版の設定</div>'
+      +row('storage','データの保存先（Firebase）',cfg?esc(cfg.projectId):'未設定')
       +row('gemini','写真・文章の読み取り（AI）',getKey()?aiName(getAi()):'未設定')
       +(configured?row('logout','<b style="color:#e5484d;font-size:15px">ログアウト</b>',''):'');
   };
   window.__inviteBox=function(v,it){
     if(!it||!v||!v.inv)return '<div class="f" style="margin-top:6px"><span>一緒に使う人</span><p class="hint" style="margin:0">保存すると、招待リンクを作れます。</p></div>';
-    var u=location.origin+location.pathname+'#j-'+v.id+'-'+v.inv;var n=Array.isArray(v.members)?v.members.length:1;
+    var u=location.origin+location.pathname+'#j-'+v.id+'-'+v.inv+(cfg?'~'+encCfg(cfg):'');var n=Array.isArray(v.members)?v.members.length:1;
     return '<div class="f" style="margin-top:6px"><span>一緒に使う人（いま'+n+'人）</span><p class="hint" style="margin:0 0 8px">招待リンクを開いてGoogleでログインした人が、この旅行を見たり編集したりできます。リンクを知っている人は誰でも参加できるので、送る相手に気をつけてください。ほかの旅行は見えません。</p><button type="button" class="btn ghost wide" data-copy="'+esc(u)+'">招待リンクをコピー</button></div>';
   };
   var HELP={
@@ -306,6 +373,22 @@
   };
   var DD_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg>';
   var DD_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  function storageDialog(){
+    var el=document.createElement('div');el.className='cfm on';el.setAttribute('role','dialog');
+    var list=cfgList();if(cfg&&!list.some(function(x){return x.projectId===cfg.projectId}))list.unshift(cfg);
+    el.innerHTML='<div class="cfmb" style="max-height:86vh;overflow:auto"><div style="display:flex;align-items:center;gap:10px;margin:0 0 6px"><p class="cfmt" style="margin:0">データの保存先</p><button type="button" data-x2 aria-label="閉じる" style="margin-left:auto;flex:none;width:36px;height:36px;border:0;border-radius:50%;background:var(--soft);color:var(--mute);font:500 22px/1 sans-serif;padding:0">×</button></div>'
+      +'<p class="cfms" style="margin:0 0 12px">旅行のデータを保存している Firebase です。招待された旅行は、招待した人の Firebase に保存されています。</p>'
+      +list.map(function(c){var on=cfg&&c.projectId===cfg.projectId;return '<button type="button" class="mrow" data-pj="'+esc(c.projectId)+'" style="font-size:15px"><span>'+esc(c.projectId)+'</span><span style="display:flex;align-items:center;gap:6px">'+(on?'<small style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--c);color:#fff">使用中</small>':'<small style="font-size:12px;font-weight:700;color:var(--mute)">切り替える</small>')+'</span></button>'}).join('')
+      +'<details style="margin:10px 0 0"><summary style="cursor:pointer;font-weight:700;font-size:14px;padding:6px 0">別の Firebase を追加する</summary>'
+      +'<label class="fl fla" style="margin:8px 0 10px"><span class="k">firebaseConfig を貼り付け</span><textarea data-in spellcheck="false" style="min-height:120px;font:500 13px/1.5 ui-monospace,monospace"></textarea></label><p data-msg class="hint" style="margin:0 0 10px;color:#e5484d"></p><button type="button" class="btn wide" data-add>追加して切り替える</button></details>'
+      +'<div class="foot" style="margin-top:14px"><button type="button" class="btn ghost" data-x>閉じる</button></div></div>';
+    document.body.appendChild(el);
+    var close=function(){el.remove()};
+    el.querySelector('[data-x]').onclick=close;el.querySelector('[data-x2]').onclick=close;
+    el.onclick=function(e){if(e.target===el)close()};
+    el.querySelectorAll('[data-pj]').forEach(function(b){b.onclick=function(){var c=list.filter(function(x){return x.projectId===b.dataset.pj})[0];if(!c||(cfg&&c.projectId===cfg.projectId))return;saveCfg(c);location.hash='';location.reload()}});
+    el.querySelector('[data-add]').onclick=function(){var c=parseCfg(el.querySelector('[data-in]').value);if(!c){el.querySelector('[data-msg]').textContent='読み取れませんでした。firebaseConfig のコードを丸ごと貼り付けてください。';return}saveCfg(c);location.hash='';location.reload()};
+  }
   function keyDialog(){
     var el=document.createElement('div');el.className='cfm on';el.setAttribute('role','dialog');
     var cur=getAi(),open=false,typed={};
@@ -347,6 +430,7 @@
     var b=e.target.closest&&e.target.closest('[data-web]');if(!b)return;
     e.stopPropagation();
     if(b.dataset.web==='gemini')keyDialog();
+    else if(b.dataset.web==='storage')storageDialog();
     else if(b.dataset.web==='logout')ready.then(function(x){if(x)x.AU.signOut(x.auth).then(function(){location.hash='';location.reload()})});
   },true);
 })();

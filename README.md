@@ -17,7 +17,7 @@
 | | Claude 版 | ウェブアプリ版 |
 | --- | --- | --- |
 | 開き方 | Claude のアーティファクトとして開く | https://3chan9s.github.io/itinerary/ |
-| 保存・共有 | Claude（しおり全体を共有） | Firebase（Google ログイン、旅行ごとの招待リンク） |
+| 保存・共有 | Claude（しおり全体を共有） | 使う人それぞれの Firebase（Google ログイン、旅行ごとの招待リンク） |
 | 写真・文章の読み取り | Claude | Gemini / Claude / ChatGPT の API キー（任意） |
 | 音声入力 | Claude | ブラウザの音声認識 |
 | 予定への画像添付 | あり | なし |
@@ -31,7 +31,7 @@ claude/
   index.html            Claude 版のアプリ本体（画面と機能はここを直す）
 web/                    ウェブアプリ版だけで使うもの
   shim.js               Claude の機能の代わり（Firebase・AI の API・音声認識）
-  firebase-config.js    Firebase の設定
+  firebase-config.js    （空。Firebase の設定は使う人がアプリの最初の画面で入れる）
   firestore.rules       Firestore のアクセスルール（Firebase に貼るもの）
   static/               アイコンとホーム画面用の設定
 docs/                   ウェブアプリ版の公開用（自動で作られる。直接直さない）
@@ -51,19 +51,23 @@ GitHub Pages には数分で反映されます。開いているアプリは、�
 
 ## ウェブアプリ版の準備
 
-### 1. Firebase（無料の Spark プラン）
+### 1. GitHub Pages
+
+Settings → Pages で、Source を「Deploy from a branch」、Branch を `main` / `/docs` にして保存。
+
+### 2. 使う人それぞれの Firebase（無料の Spark プラン）
+
+ウェブアプリ版は、データの保存先として**使う人それぞれが自分の Firebase** を用意する形です。アプリを初めて開くと手順の画面が出ます。
 
 1. https://console.firebase.google.com/ でプロジェクトを作る。
 2. 「セキュリティ」→「Authentication」で **Google** ログインを有効にし、「設定」→「承認済みドメイン」に `3chan9s.github.io` を追加。
 3. 「Database と Storage」→「Firestore」でデータベースを作成（本番環境モード、`asia-northeast1`）。
 4. Firestore の「ルール」に `web/firestore.rules` の中身を貼って「公開」。
-5. 「プロジェクトの設定」→「マイアプリ」でウェブアプリを登録し、`apiKey`・`authDomain`・`projectId`・`appId` を `web/firebase-config.js` に書いて、`docs/` を作り直す。
+5. 「プロジェクトの設定」→「マイアプリ」でウェブアプリを登録し、表示された `firebaseConfig` をアプリの最初の画面に貼り付ける。
 
-`firebase-config.js` の値は公開されても問題ありません（データはルールで守られます）。
+設定はその端末のブラウザに保存されます。あとから設定 →「データの保存先（Firebase）」で切り替えや追加ができます。
 
-### 2. GitHub Pages
-
-Settings → Pages で、Source を「Deploy from a branch」、Branch を `main` / `/docs` にして保存。
+**招待された人は準備不要です。** 招待リンクには、旅行を作った人の Firebase の設定が入っています。リンクを開いて Google でログインすれば参加でき、その旅行のデータは作った人の Firebase に保存されます。
 
 ### 3. 読み取り機能（任意）
 
