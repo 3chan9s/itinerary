@@ -5,6 +5,14 @@
 (function(){
   'use strict';
   window.__WEB = 1;
+  /* 古い版のページが表示されていたら、新しい版を読み込み直す */
+  try{
+    fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+      if(!j||!j.v||!window.__BUILD||j.v===window.__BUILD)return;
+      var k='shiori-reload-'+j.v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}
+      location.replace(location.pathname+'?r='+j.v+location.hash);
+    }).catch(function(){});
+  }catch(e){}
   var V = '10.12.2';
   var cfg = window.FIREBASE_CONFIG;
   var configured = !!(cfg && cfg.apiKey && !/YOUR_/.test(cfg.apiKey) && cfg.projectId && !/YOUR_/.test(cfg.projectId));

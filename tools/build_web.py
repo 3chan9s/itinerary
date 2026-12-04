@@ -29,7 +29,7 @@ PATCHES = [
     # Claude の代わりになるスクリプトを、アプリ本体より前に読み込む
     ('<div class="toast" id="toast" role="status"></div>\n<script>',
      '<div class="toast" id="toast" role="status"></div>\n'
-     '<script src="firebase-config.js?v=@V@"></script>\n<script src="shim.js?v=@V@"></script>\n<script>'),
+     '<script>window.__BUILD="@V@"</script>\n<script src="firebase-config.js?v=@V@"></script>\n<script src="shim.js?v=@V@"></script>\n<script>'),
     # 「見られる人」→ 招待リンク（ウェブ版は旅行ごとに本当にメンバーだけが見られる）
     ("function visBox(v,it){", "function visBox(v,it){if(window.__WEB)return window.__inviteBox(v,it);"),
     # 設定メニューに Gemini キーとログアウト
@@ -61,6 +61,7 @@ def main():
     OUT.mkdir(exist_ok=True)
     (OUT / "index.html").write_text(html, encoding="utf-8")
     shutil.copy(ROOT / "web" / "shim.js", OUT / "shim.js")
+    (OUT / "version.json").write_text('{"v":"%s"}\n' % v, encoding="utf-8")
     print("docs/index.html を作りました")
 
 
