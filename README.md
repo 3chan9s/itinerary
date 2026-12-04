@@ -18,7 +18,7 @@
 | 版 | 場所 | 保存・共有 | 読み取り | 音声入力 |
 | --- | --- | --- | --- | --- |
 | Claude 版 | `index.html`（Claude のアーティファクト） | Claude | Claude | Claude |
-| ウェブアプリ版 | `docs/`（GitHub Pages で公開） | Firebase（Google ログイン） | Gemini API（任意） | ブラウザの音声認識 |
+| ウェブアプリ版 | `docs/`（GitHub Pages で公開） | Firebase（Google ログイン） | Gemini / Claude / ChatGPT の API（任意） | ブラウザの音声認識 |
 
 Claude 版は、Claude 上で開いたときに使える `window.claude` の機能で動きます。`index.html` を直接開いても保存はできません。
 
@@ -26,7 +26,7 @@ Claude 版は、Claude 上で開いたときに使える `window.claude` の機�
 
 - 共有は**旅行ごとの招待リンク**です。招待された人には、その旅行だけが見えます（Firestore のルールで守られるので、ほかの旅行のデータは読めません）。
 - 予定に画像を付ける機能はありません。
-- 写真・文章からの読み取りは、設定で Gemini の API キーを入れたときだけ使えます。
+- 写真・文章からの読み取りは、設定で Gemini・Claude・ChatGPT のどれかの API キーを入れたときだけ使えます。
 
 ## ウェブアプリ版の準備
 
@@ -48,8 +48,13 @@ Claude 版は、Claude 上で開いたときに使える `window.claude` の機�
 
 ### 3. 読み取り機能（任意）
 
-1. https://aistudio.google.com/apikey で Gemini の API キーを作る（無料枠あり）。
-2. アプリの旅行一覧 → 右上の歯車 → 「写真・文章の読み取り（Gemini）」にキーを入れる。
+旅行一覧 → 右上の歯車 →「写真・文章の読み取り（AI）」で、使う AI を選んでキーを入れます。
+
+| AI | キーの作成 | 料金 |
+| --- | --- | --- |
+| Gemini | https://aistudio.google.com/apikey | 無料枠あり（支払い情報を設定しなければ無料） |
+| Claude | https://console.anthropic.com/settings/keys | 有料（使った分だけ） |
+| ChatGPT | https://platform.openai.com/api-keys | 有料（使った分だけ） |
 
 キーはその端末のブラウザにだけ保存されます。使う人がそれぞれ自分のキーを入れる形です。
 

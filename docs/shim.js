@@ -21,7 +21,11 @@
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function rnd(n){var a=new Uint8Array(n||12);crypto.getRandomValues(a);return Array.from(a,function(b){return b.toString(36).padStart(2,'0')}).join('').slice(0,n||16)}
   function cerr(code,msg){var e=new Error(msg||code);e.code=code;return e}
-  function getKey(){try{return localStorage.getItem(KEY_NAME)||''}catch(e){return''}}
+  var AIS=[['gemini','Gemini'],['claude','Claude'],['openai','ChatGPT']];
+  var KEYS={gemini:KEY_NAME,claude:'shiori-claude-key',openai:'shiori-openai-key'};
+  function getAi(){var a='';try{a=localStorage.getItem('shiori-ai')||''}catch(e){}return KEYS[a]?a:'gemini'}
+  function getKey(ai){try{return localStorage.getItem(KEYS[ai||getAi()])||''}catch(e){return''}}
+  function aiName(ai){return (AIS.filter(function(x){return x[0]===ai})[0]||AIS[0])[1]}
 
   /* ---------- ログイン画面 ---------- */
   var loginEl=null;
@@ -146,12 +150,72 @@
   var stT=null,st0=0,stTxt='';
   function status(t){stTxt=t;if(!stT){st0=Date.now();stT=setInterval(paint,1000)}paint()}
   function paint(){var b=document.querySelector('[data-qa="run"]');if(!b||!b.disabled){clearInterval(stT);stT=null;return}b.style.cssText+=';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;padding:0 10px';b.title=stTxt;b.innerHTML=(/再試行/.test(stTxt)?'再試行中… ':'読み取り中… ')+'<span class="nm" style="transform:none;margin:0">'+Math.round((Date.now()-st0)/1000)+'</span>秒'}
+  function parseJ(txt){
+    if(!txt)throw cerr('empty_completion');
+    txt=String(txt).replace(/^\s*```(?:json)?\s*/,'').replace(/\s*```\s*$/,'');
+    try{return JSON.parse(txt)}catch(e){}
+    var a=txt.indexOf('{'),b=txt.lastIndexOf('}');
+    if(a>=0&&b>a){try{return JSON.parse(txt.slice(a,b+1))}catch(e){}}
+    throw cerr('invalid_json');
+  }
+  async function errText(r){try{var j=await r.json();var e=j&&j.error;return e?(e.type||e.code||e.status||'')+(e.message?' '+String(e.message).slice(0,80):''):''}catch(x){return''}}
+  /* ---------- Claude（Anthropic API） ---------- */
+  var cModelP=null;
+  function claudeHeaders(k){return{'x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'}}
+  function claudeModel(k){
+    if(cModelP)return cModelP;
+    cModelP=(async function(){
+      try{var r=await fetch('https://api.anthropic.com/v1/models?limit=100',{headers:claudeHeaders(k)});if(!r.ok)return 'claude-haiku-4-5';
+        var ids=((await r.json()).data||[]).map(function(m){return m.id});
+        return ids.filter(function(i){return /haiku/.test(i)})[0]||ids.filter(function(i){return /sonnet/.test(i)})[0]||ids[0]||'claude-haiku-4-5'}
+      catch(e){return 'claude-haiku-4-5'}
+    })();
+    return cModelP;
+  }
+  async function claudeJson(k,prompt,o){
+    var content=[];
+    for(var i=0;i<(o.images||[]).length;i++){var bl=o.images[i];content.push({type:'image',source:{type:'base64',media_type:bl.type||'image/jpeg',data:await b64(bl)}})}
+    content.push({type:'text',text:prompt+'\n\n必ずJSONだけを返してください。'});
+    var model=await claudeModel(k);status(model.replace(/^claude-/,''));
+    var r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:claudeHeaders(k),body:JSON.stringify({model:model,max_tokens:4096,messages:[{role:'user',content:content}]})})}catch(e){throw cerr('error','通信できませんでした')}
+    if(r.status===429||r.status===529)throw cerr('rate_limited');
+    if(!r.ok)throw cerr('error','Claude '+r.status+' '+(await errText(r))+' / '+model);
+    var j=await r.json();return parseJ((j.content||[]).filter(function(c){return c.type==='text'}).map(function(c){return c.text}).join(''));
+  }
+  /* ---------- ChatGPT（OpenAI API） ---------- */
+  var oModelP=null;
+  function openaiModel(k){
+    if(oModelP)return oModelP;
+    oModelP=(async function(){
+      try{var r=await fetch('https://api.openai.com/v1/models',{headers:{Authorization:'Bearer '+k}});if(!r.ok)return 'gpt-4o-mini';
+        var ids=((await r.json()).data||[]).map(function(m){return m.id});
+        var ver=function(n){var m=/gpt-(\d+(?:\.\d+)?)/.exec(n);return m?parseFloat(m[1]):0};
+        var mini=ids.filter(function(i){return /^gpt-\d+(\.\d+)?o?-mini$/.test(i)}).sort(function(a,b){return ver(b)-ver(a)});
+        return mini[0]||(ids.indexOf('gpt-4o-mini')>=0?'gpt-4o-mini':(ids.filter(function(i){return /^gpt-/.test(i)})[0]||'gpt-4o-mini'))}
+      catch(e){return 'gpt-4o-mini'}
+    })();
+    return oModelP;
+  }
+  async function openaiJson(k,prompt,o){
+    var content=[{type:'text',text:prompt+'\n\n必ずJSONだけを返してください。'}];
+    for(var i=0;i<(o.images||[]).length;i++){var bl=o.images[i];content.push({type:'image_url',image_url:{url:'data:'+(bl.type||'image/jpeg')+';base64,'+(await b64(bl))}})}
+    var model=await openaiModel(k);status(model);
+    var r;try{r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+k,'Content-Type':'application/json'},body:JSON.stringify({model:model,messages:[{role:'user',content:content}],response_format:{type:'json_object'}})})}catch(e){throw cerr('error','通信できませんでした')}
+    if(r.status===429)throw cerr('rate_limited');
+    if(!r.ok)throw cerr('error','ChatGPT '+r.status+' '+(await errText(r))+' / '+model);
+    var j=await r.json();return parseJ(((j.choices||[])[0]||{}).message&&j.choices[0].message.content);
+  }
   function makeSample(){
-    var k=getKey();if(!k)return null;
+    var ai=getAi(),k=getKey(ai);if(!k)return null;
     return Object.freeze({
       limits:async function(){return{images:6}},
-      json:async function(prompt,o){
-        o=o||{};var parts=[{text:prompt}];
+      json:function(prompt,o){o=o||{};return ai==='claude'?claudeJson(k,prompt,o):ai==='openai'?openaiJson(k,prompt,o):geminiJson(k,prompt,o)}
+    });
+  }
+  /* ---------- Gemini ---------- */
+  async function geminiJson(k,prompt,o){{
+      {
+        var parts=[{text:prompt}];
         for(var i=0;i<(o.images||[]).length;i++){var bl=o.images[i];parts.push({inline_data:{mime_type:bl.type||'image/jpeg',data:await b64(bl)}})}
         var models=(await pickModel(k)).slice(0,6);
         /* 考える時間（thinking）を最小にして速くする。受け付けないモデルなら外して送り直す */
@@ -180,11 +244,9 @@
         if(!r||!r.ok)throw cerr(busy?'rate_limited':'error',last||'Gemini');
         var j=await r.json();
         var c=(j.candidates||[])[0];var txt=c&&c.content&&c.content.parts?c.content.parts.map(function(p){return p.text||''}).join(''):'';
-        if(!txt)throw cerr('empty_completion');
-        try{return JSON.parse(txt.replace(/^\s*```(?:json)?\s*/,'').replace(/\s*```\s*$/,''))}catch(e){throw cerr('invalid_json')}
+        return parseJ(txt);
       }
-    });
-  }
+  }}
 
   /* ---------- 音声入力（ブラウザの音声認識） ---------- */
   function makeDict(){
@@ -223,42 +285,61 @@
   }
   window.__webMenu=function(){
     return '<div class="dlab" style="margin-top:14px">ウェブ版の設定</div>'
-      +row('gemini','写真・文章の読み取り（Gemini）',getKey()?'設定済み':'未設定')
-      +(configured?row('logout','ログアウト',''):'');
+      +row('gemini','写真・文章の読み取り（AI）',getKey()?aiName(getAi()):'未設定')
+      +(configured?row('logout','<b style="color:#e5484d;font-size:15px">ログアウト</b>',''):'');
   };
   window.__inviteBox=function(v,it){
     if(!it||!v||!v.inv)return '<div class="f" style="margin-top:6px"><span>一緒に使う人</span><p class="hint" style="margin:0">保存すると、招待リンクを作れます。</p></div>';
     var u=location.origin+location.pathname+'#j-'+v.id+'-'+v.inv;var n=Array.isArray(v.members)?v.members.length:1;
     return '<div class="f" style="margin-top:6px"><span>一緒に使う人（いま'+n+'人）</span><p class="hint" style="margin:0 0 8px">招待リンクを開いてGoogleでログインした人が、この旅行を見たり編集したりできます。リンクを知っている人は誰でも参加できるので、送る相手に気をつけてください。ほかの旅行は見えません。</p><button type="button" class="btn ghost wide" data-copy="'+esc(u)+'">招待リンクをコピー</button></div>';
   };
+  var HELP={
+    gemini:{ph:'AQ.… または AIza…',url:'https://aistudio.google.com/apikey',site:'Google AI Studio のAPIキーのページ',
+      steps:['を開き、Googleアカウントでログインします。','「APIキーを作成」を押します。プロジェクトを聞かれたら「Default Gemini Project」などを選びます。','できたキーの横のコピーボタンを押して、下の欄に貼り付けて「保存」します。'],
+      notes:['<b>無料で使えます。</b>「お支払い情報を設定」をしなければ無料のままで、上限を超えても請求はされず、その日は使えなくなるだけです。','無料枠では、送った写真や文章が Google のサービス改善に使われることがあります。気になる部分は隠したスクリーンショットを使ってください。','「混み合っています」と出たときは、少し時間をおいて試してください。']},
+    claude:{ph:'sk-ant-…',url:'https://console.anthropic.com/settings/keys',site:'Claude Console のAPIキーのページ',
+      steps:['を開き、ログインします。','「Create Key」を押して名前（例：しおり）を付けて作ります。','表示されたキーをコピーして、下の欄に貼り付けて「保存」します。キーはこのときしか表示されません。'],
+      notes:['<b>有料です。</b>使った分だけ料金がかかり、先にクレジットの購入が必要です。Claude Pro などの月額プランとは別の契約です。','使いすぎが心配なら、Console の「Limits」で毎月の上限額を決めておくと安心です。','APIで送った内容は、初期設定では学習に使われません（Anthropic の規約によります）。']},
+    openai:{ph:'sk-…',url:'https://platform.openai.com/api-keys',site:'OpenAI Platform のAPIキーのページ',
+      steps:['を開き、ログインします。','「Create new secret key」を押して名前（例：しおり）を付けて作ります。','表示されたキーをコピーして、下の欄に貼り付けて「保存」します。キーはこのときしか表示されません。'],
+      notes:['<b>有料です。</b>使った分だけ料金がかかり、先にクレジットの購入が必要です。ChatGPT Plus などの月額プランとは別の契約です。','使いすぎが心配なら、Platform の「Limits」で上限額を決めておくと安心です。','APIで送った内容は、初期設定では学習に使われません（OpenAI の規約によります）。']}
+  };
+  var DD_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg>';
+  var DD_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   function keyDialog(){
     var el=document.createElement('div');el.className='cfm on';el.setAttribute('role','dialog');
+    var cur=getAi(),open=false,typed={};
     var li='style="margin:0 0 6px"';
-    el.innerHTML='<form class="cfmb" style="max-height:86vh;overflow:auto"><p class="cfmt">写真・文章の読み取り（Gemini）</p>'
-      +'<p class="cfms" style="margin:0 0 10px">予約メールのスクリーンショットや文章から、予定や予約を読み取る機能です。Google の Gemini API を無料枠で使います。</p>'
-      +'<div style="font-size:14px;font-weight:700;margin:12px 0 6px">APIキーの作り方</div>'
-      +'<ol style="margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.55">'
-      +'<li '+li+'><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--c);font-weight:700">Google AI Studio のAPIキーのページ</a>を開き、Googleアカウントでログインします。</li>'
-      +'<li '+li+'>「APIキーを作成」を押します。プロジェクトを聞かれたら「Default Gemini Project」などを選びます。</li>'
-      +'<li '+li+'>できたキーの横のコピーボタンを押して、下の欄に貼り付けて「保存」します。</li>'
-      +'</ol>'
-      +'<div style="font-size:14px;font-weight:700;margin:12px 0 6px">注意</div>'
-      +'<ul style="margin:0 0 14px;padding-left:20px;font-size:13px;line-height:1.55;color:var(--mute)">'
-      +'<li '+li+'>「お支払い情報を設定」をしなければ無料のままです。上限を超えても請求はされず、その日は使えなくなるだけです。</li>'
-      +'<li '+li+'>キーは他の人に教えないでください。この端末のブラウザにだけ保存され、同行者はそれぞれ自分のキーを入れます。</li>'
-      +'<li '+li+'>無料枠では、送った写真や文章が Google のサービス改善に使われることがあります。気になる部分は隠したスクリーンショットを使ってください。</li>'
-      +'<li '+li+'>「混み合っています」と出たときは、少し時間をおいて試してください。</li>'
-      +'</ul>'
-      +'<label class="fl" style="margin:0 0 14px"><span class="k">APIキー</span><input name="k" autocomplete="off" spellcheck="false" placeholder="AQ.… または AIza…" value="'+esc(getKey())+'"></label>'
-      +'<div class="foot"><button type="submit" class="btn">保存</button><button type="button" class="btn ghost" data-x>キャンセル</button></div>'
-      +(getKey()?'<button type="button" class="btn ghost wide" data-del style="margin-top:10px;color:#d23b3b">キーを削除して読み取りをオフにする</button>':'')
-      +'</form>';
-    document.body.appendChild(el);
-    var f=el.querySelector('form');
-    var save=function(v){try{if(v)localStorage.setItem(KEY_NAME,v);else localStorage.removeItem(KEY_NAME)}catch(x){}location.reload()};
-    f.onsubmit=function(e){e.preventDefault();save(f.elements.k.value.trim())};
-    el.querySelector('[data-x]').onclick=function(){el.remove()};
-    var d=el.querySelector('[data-del]');if(d)d.onclick=function(){save('')};
+    function draw(){
+      var inp=el.querySelector('[name=k]');if(inp)typed[cur0]=inp.value;
+      var h=HELP[cur],val=typed[cur]!=null?typed[cur]:getKey(cur);
+      el.innerHTML='<form class="cfmb" style="max-height:86vh;overflow:auto"><p class="cfmt">写真・文章の読み取り</p>'
+        +'<p class="cfms" style="margin:0 0 10px">予約メールのスクリーンショットや文章から、予定や予約を読み取る機能です。使うAIを選んで、そのAPIキーを入れてください。</p>'
+        +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px;min-height:40px"><b style="font-size:14px">使うAI</b>'
+        +'<div style="position:relative;width:128px;height:40px"><div class="ddm '+(open?'open':'')+'"><button type="button" class="ddh" data-dd="1" aria-expanded="'+open+'"><span>'+aiName(cur)+'</span><span class="ddi" aria-hidden="true">'+(open?DD_X:DD_IC)+'</span></button>'
+        +(open?AIS.filter(function(x){return x[0]!==cur}).map(function(x){return'<button type="button" class="ddo" data-ai="'+x[0]+'">'+x[1]+'</button>'}).join(''):'')+'</div></div></div>'
+        +'<div style="font-size:14px;font-weight:700;margin:12px 0 6px">APIキーの作り方</div>'
+        +'<ol style="margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.55">'
+        +'<li '+li+'><a href="'+h.url+'" target="_blank" rel="noopener" style="color:var(--c);font-weight:700">'+h.site+'</a>'+h.steps[0]+'</li>'
+        +'<li '+li+'>'+h.steps[1]+'</li><li '+li+'>'+h.steps[2]+'</li></ol>'
+        +'<div style="font-size:14px;font-weight:700;margin:12px 0 6px">注意</div>'
+        +'<ul style="margin:0 0 14px;padding-left:20px;font-size:13px;line-height:1.55;color:var(--mute)">'
+        +h.notes.map(function(n){return'<li '+li+'>'+n+'</li>'}).join('')
+        +'<li '+li+'>キーは他の人に教えないでください。この端末のブラウザにだけ保存され、同行者はそれぞれ自分のキーを入れます。</li></ul>'
+        +'<label class="fl" style="margin:0 0 14px"><span class="k">'+aiName(cur)+' のAPIキー</span><input name="k" autocomplete="off" spellcheck="false" placeholder="'+h.ph+'" value="'+esc(val)+'"></label>'
+        +'<div class="foot"><button type="submit" class="btn">保存</button><button type="button" class="btn ghost" data-x>キャンセル</button></div>'
+        +(getKey(cur)?'<button type="button" class="btn ghost wide" data-del style="margin-top:10px;color:#e5484d">'+aiName(cur)+' のキーを削除</button>':'')
+        +'</form>';
+      cur0=cur;
+      var f=el.querySelector('form');
+      f.onsubmit=function(e){e.preventDefault();var v=f.elements.k.value.trim();try{if(v)localStorage.setItem(KEYS[cur],v);else localStorage.removeItem(KEYS[cur]);localStorage.setItem('shiori-ai',cur)}catch(x){}location.reload()};
+      el.querySelector('[data-x]').onclick=function(){el.remove()};
+      var d=el.querySelector('[data-del]');if(d)d.onclick=function(){try{localStorage.removeItem(KEYS[cur])}catch(x){}location.reload()};
+      el.querySelector('[data-dd]').onclick=function(){open=!open;draw()};
+      el.querySelectorAll('[data-ai]').forEach(function(b){b.onclick=function(){cur=b.dataset.ai;open=false;draw()}});
+    }
+    var cur0=cur;
+    document.body.appendChild(el);draw();
     el.onclick=function(e){if(e.target===el)el.remove()};
   }
   document.addEventListener('click',function(e){
