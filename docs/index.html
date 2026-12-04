@@ -281,8 +281,8 @@ html,body{overscroll-behavior-y:none}
 <div class="imv" id="imv" role="dialog" aria-modal="true" aria-label="画像"><img id="imvImg" alt=""><button type="button" class="btn" id="imvX">閉じる</button></div>
 <div class="cfm" id="cfm" role="alertdialog" aria-modal="true" aria-labelledby="cfmT"><div class="cfmb"><p id="cfmT" class="cfmt"></p><p id="cfmS" class="cfms"></p><div class="foot"><button type="button" class="btn danger" id="cfmOk">削除する</button><button type="button" class="btn ghost" id="cfmNo">キャンセル</button></div></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="firebase-config.js?v=b291d59fa1"></script>
-<script src="shim.js?v=b291d59fa1"></script>
+<script src="firebase-config.js?v=092155f580"></script>
+<script src="shim.js?v=092155f580"></script>
 <script>
 {
 const COLORS=[['空','#3d6fcc','#3b9fc8'],['赤','#c8323f','#f07a84'],['夕焼け','#e0573d','#f2994a'],['桜','#d4467c','#f08cb0'],['森','#3c8549','#7cc26a'],['夜','#4b4fb3','#8a8ff0'],['墨','#7d8596','#b9c0cd']];
@@ -518,7 +518,7 @@ function qaInner(){const q=S.qa;
   return pv||ph+`<label class="fl fla"><span class="k">${ims.length?'補足があれば（任意）':'予定や移動を文章で（追加・変更・削除）'}</span><textarea id="qaIn" maxlength="600" placeholder="例：3日目15時サッカー観戦。博物館を10時に変更。2日目のランチを削除" ${q.busy?'disabled':''}>${esc(q.text)}</textarea>${S.dict?`<button type="button" class="mic ${S.dictOn?'on':''}" id="micB" data-qa="mic" aria-pressed="${!!S.dictOn}" aria-label="音声入力">${svgMic}</button>`:''}</label><p class="hint" id="qaPart" style="margin:6px 0 0;min-height:1em"></p>${S.dict?'':'<p class="hint" style="margin:4px 0 0">音声で入れるときは、キーボードのマイクボタンを使ってください。</p>'}${q.msg?`<p class="hint" style="margin:8px 0 0">${esc(q.msg)}</p>`:''}
     <div class="foot" style="margin-top:12px"><button type="button" class="btn ghost" data-a="close">キャンセル</button><button type="button" class="btn" data-qa="run" ${q.busy?'disabled':''}>${q.busy?'読み取り中…':'読み取る'}</button></div>`}
 function qaClearImg(k){const q=S.qa;const a=q.imgs||[];const rm=k==null?a.splice(0):a.splice(k,1);rm.forEach(x=>{try{URL.revokeObjectURL(x.url)}catch(e){}});q.imgs=a}
-async function shrinkQa(file){const u=URL.createObjectURL(file);try{const im=new Image();await new Promise((ok,ng)=>{im.onload=ok;im.onerror=ng;im.src=u});const W=im.naturalWidth,H=im.naturalHeight,k=Math.min(1,1800/Math.max(W,H));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85))}finally{URL.revokeObjectURL(u)}}
+async function shrinkQa(file){const u=URL.createObjectURL(file);try{const im=new Image();await new Promise((ok,ng)=>{im.onload=ok;im.onerror=ng;im.src=u});const W=im.naturalWidth,H=im.naturalHeight,k=Math.min(1,1400/Math.max(W,H));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85))}finally{URL.revokeObjectURL(u)}}
 document.addEventListener('change',async e=>{if(!e.target||e.target.id!=='qaFile')return;const fs=[...(e.target.files||[])];if(!fs.length)return;const q=S.qa;q.imgs=q.imgs||[];let bad=0;for(const fl of fs){if(q.imgs.length>=6)break;try{const b=await shrinkQa(fl);if(!b)throw 0;q.imgs.push({blob:b,url:URL.createObjectURL(b)})}catch(err){bad++}}q.items=null;q.msg=bad?'読み込めない写真がありました。':'';qaRefresh()});
 function qaRefresh(){const b=$('qaBox');if(b)b.innerHTML=qaInner()}
 async function qaRun(){if(S.dict&&S.dictOn){try{await S.dict.stop()}catch(e){}}const t=trip(),q=S.qa;const text=q.text.trim();const IM=(q.imgs||[]).map(x=>x.blob);if(!t||(!text&&!IM.length)||q.busy||!S.sample)return;

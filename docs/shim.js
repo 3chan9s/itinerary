@@ -138,18 +138,23 @@
       json:async function(prompt,o){
         o=o||{};var parts=[{text:prompt}];
         for(var i=0;i<(o.images||[]).length;i++){var bl=o.images[i];parts.push({inline_data:{mime_type:bl.type||'image/jpeg',data:await b64(bl)}})}
-        var models=(await pickModel(k)).slice(0,4),body=JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:{responseMimeType:'application/json',temperature:0.2}});
+        var models=(await pickModel(k)).slice(0,4);
+        /* 考える時間（thinking）を最小にして速くする。受け付けないモデルなら外して送り直す */
+        var think=function(m){return /^gemini-2\.5/.test(m)?{thinkingBudget:0}:/^gemini-[3-9]/.test(m)?{thinkingLevel:'low'}:null};
+        var mkBody=function(m,useThink){var g={responseMimeType:'application/json',temperature:0.2};var tc=useThink&&think(m);if(tc)g.thinkingConfig=tc;return JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:g})};
+        var noThink={};
         var r=null,last='',model='';
         /* 混み合っている（503など）ときは、少し待ってやり直し、だめなら別のモデルで試す */
         outer:for(var mi=0;mi<models.length;mi++){
           model=models[mi];
           for(var tr=0;tr<2;tr++){
-            try{r=await fetch(GBASE+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:body})}
+            try{r=await fetch(GBASE+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:mkBody(model,!noThink[model])})}
             catch(e){r=null;last='通信できませんでした';continue}
             if(r.ok)break outer;
             var t='';try{var ej=await r.json();t=ej&&ej.error&&(ej.error.status||ej.error.message)||''}catch(x){}
             last='Gemini '+r.status+(t?' '+t:'')+' / '+model;
-            if(r.status===503||r.status===500||r.status===429){await new Promise(function(ok){setTimeout(ok,1500)});continue}
+            if(r.status===400&&!noThink[model]&&think(model)){noThink[model]=1;tr--;continue}
+            if(r.status===503||r.status===500||r.status===429){await new Promise(function(ok){setTimeout(ok,1000)});continue}
             if(r.status===404||r.status===403)break;
             throw cerr('error',last);
           }
