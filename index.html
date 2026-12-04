@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>たびのしおり</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, calm, a pocket booklet you check one-handed on the platform.
+   IDEA: a printed travel shiori — each trip is a coloured booklet cover, inside a timetable.
+   PICTURE: the trip cover band (big destination, countdown, dashed route arc) and the hanging-time timeline.
+   COLOUR and TYPE: white paper / deep night ground, each trip carries its own cover colour; Zen Kaku Gothic New throughout, Zen Kaku Gothic New body.
+   LAYOUT: one column up to 720px, sticky top bar, bottom tab bar inside a trip, sheets slide up for editing. */
+:root{--mv:color-mix(in srgb,var(--c) 65%,#fff);--dot:var(--c);--mvt:light-dark(color-mix(in srgb,var(--mv) 62%,#000),var(--mv));--ct:light-dark(color-mix(in srgb,var(--c) 85%,#000),color-mix(in srgb,var(--c) 55%,#fff));color-scheme:light dark;--bg:light-dark(#f4f5f7,#1d1f23);--card:light-dark(#ffffff,#282b31);--ink:light-dark(#15171c,#eceef2);--mute:light-dark(#454c5a,#9ba2ae);--line:light-dark(#e2e5ea,#3a3e47);--soft:light-dark(#eef1f6,#30333a);--c:#3d6fcc;--on:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.ttl{font-family:"Zen Kaku Gothic New",sans-serif;margin:0;line-height:1.15;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:8px;min-height:56px}
+.brand{font:900 19px/1 "Zen Kaku Gothic New",sans-serif;flex:1}
+.ib{min-height:44px;min-width:44px;border:0;background:none;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-weight:700}
+.ib:hover{background:var(--soft)}
+.btn{min-height:46px;border-radius:14px;border:0;padding:0 18px;font-weight:700;background:var(--c);color:var(--on);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.wide{width:100%}
+.btn.danger{background:#d23b3b;color:#fff}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--c) 70%,#fff);outline-offset:2px}
+.tlist{border:1px solid var(--line);border-radius:14px;overflow:hidden;max-height:46vh;overflow-y:auto}.trow{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--bg)}.trow:last-child{border-bottom:0}
+.tdot{flex:none;width:14px;height:14px;border-radius:50%}.tnm{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tnm small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.tbn{flex:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:18px;font-weight:700}.tbn:disabled{opacity:.35}
+.tdel{flex:none;min-height:38px;border:0;border-radius:10px;background:transparent;color:#c0392b;font-weight:700;font-size:13px;padding:0 8px}
+.mrow{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:0 16px;font-weight:700;font-size:16px;margin-bottom:8px}.mrow span:last-child{color:var(--mute);font-size:22px}
+.note{margin:14px 0;padding:12px 14px;border-radius:14px;background:var(--soft);color:var(--mute);font-size:14px}
+/* home */
+.hero{padding:22px 0 8px}
+.hero h1{font-size:clamp(28px,7vw,40px)}
+.hero p{margin:6px 0 0;color:var(--mute)}
+.covers{display:grid;gap:14px;padding:16px 0 120px}
+.cover{position:relative;overflow:hidden;border:0;text-align:left;width:100%;border-radius:24px;padding:20px 20px 18px;background:var(--tc);color:#fff;box-shadow:0 10px 24px -14px var(--tc),inset 0 -40px 60px -40px rgba(0,0,0,.25)}
+.cover.past{filter:saturate(.45);opacity:.85}
+.cover .d{font:900 clamp(28px,8vw,40px)/1.05 "Zen Kaku Gothic New",sans-serif;position:relative}
+.cover .t{opacity:.9;font-weight:500;margin-top:4px;position:relative}
+.cover .m{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;position:relative}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 11px;font-size:13px;font-weight:700;background:rgba(255,255,255,.22);white-space:nowrap}
+.arc{position:absolute;right:8px;top:8px;width:120px;height:56px;opacity:.5;pointer-events:none}
+.empty{text-align:center;padding:40px 16px;border:2px dashed var(--line);border-radius:24px;color:var(--mute)}
+.empty svg{width:120px;height:80px;color:var(--c)}
+.fab{position:fixed;right:max(16px,calc(50vw - 344px));bottom:calc(20px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 10px 24px -10px rgba(0,0,0,.45)}
+/* trip */
+.band{background:var(--c);color:#fff;position:relative;overflow:hidden;margin:12px auto 0;width:calc(100% - 32px);max-width:688px;border-radius:24px}
+.band .wrap{padding:22px 20px 20px;position:relative}
+.band h1{font-size:clamp(28px,7.5vw,40px);line-height:1.05}
+.band .sub{opacity:.95;margin-top:6px;font-weight:500}
+.band .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.band .arc{width:110px;height:52px;top:12px;right:12px;opacity:.45}.band h1{padding-right:84px}
+.big{font:900 22px/1 "Zen Kaku Gothic New",sans-serif}
+.clock{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.clock div{background:rgba(255,255,255,.16);border-radius:14px;padding:8px 12px}
+.clock small{display:block;opacity:.85;font-size:13px}
+.clock b{font:900 24px/1.2 "Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+main.trip{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.sec{padding:16px 0}
+.sec h2{font-size:22px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.days{display:block;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}.drow{display:flex;gap:8px;width:max-content}
+.lch{position:relative;height:30px;margin-top:8px}
+.lst{position:absolute;top:0;height:30px;border-radius:9px;background:color-mix(in srgb,var(--c) calc(16% + var(--h)*14%),var(--card));border:1px solid color-mix(in srgb,var(--c) 30%,transparent);display:flex;align-items:center;padding:0 8px;overflow:hidden}
+.days button.lst{font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:0;min-width:0;height:30px;margin:0;padding:0 8px;box-sizing:border-box;justify-content:flex-start;border-radius:9px;background:color-mix(in srgb,var(--c) calc(16% + var(--h)*14%),var(--card));border:1px solid color-mix(in srgb,var(--c) 30%,transparent);scroll-snap-align:none;line-height:1}.lst span{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lmv{position:absolute;top:14px;height:0;border-top:2px dashed var(--mvt)}.lmv::after{content:"";position:absolute;right:-2px;top:-6px;border:5px solid transparent;border-left:7px solid var(--mvt);border-right:0}
+.days em{display:inline-block;margin-left:4px;font-style:normal;font-size:11px;font-weight:800;color:var(--c)}.days [aria-pressed=true] em{color:#fff}
+.days button{scroll-snap-align:start;flex:none;min-height:54px;min-width:84px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:6px 12px;text-align:left;line-height:1.25;font-weight:700;font-size:15px}
+.days button small{display:block;color:var(--mute);font-size:12px;font-weight:500;white-space:nowrap}
+.days button[aria-pressed=true]{background:var(--c);color:#fff;border-color:var(--c)}
+.days button[aria-pressed=true] small{color:#fff;opacity:.85}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:52px 16px minmax(0,1fr);gap:0 6px}
+.tl .tm{font:900 20px/1.2 "Zen Kaku Gothic New",sans-serif;text-align:right;padding-top:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl .tm.no{color:var(--mute);font-size:13px;padding-top:18px}
+.tl .rail{position:relative}
+.tl .rail::before{content:"";position:absolute;left:8px;top:0;bottom:0;border-left:2px dotted color-mix(in srgb,var(--dot) 45%,transparent)}
+.tl .rail::after{content:"";box-sizing:border-box;position:absolute;left:0;top:16px;width:18px;height:18px;border-radius:50%;background:var(--card);border:3px solid var(--dot)}
+.tl li:first-child .rail::before{top:20px}.tl li:last-child .rail::before{bottom:calc(100% - 22px)}
+.it{margin:6px 0;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);width:100%;text-align:left;display:block}
+.it .h{font-weight:700;font-size:17px}
+.it .s{color:var(--mute);font-size:14px;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.it.next{border:2px solid var(--c);box-shadow:0 8px 20px -14px var(--c)}
+.flag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--c);border-radius:6px;padding:1px 7px;margin-bottom:4px}
+.mv{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--soft);color:var(--mute);margin-right:6px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hb{display:flex;gap:8px}.hb .btn{min-height:42px;padding:0 14px}
+.tl .te{display:block;font-size:13px;color:var(--mute);font-weight:500}
+body:has(.pick.on:not(.ipick)) #frm>.foot,body:has(.pick.on:not(.ipick)) #qaBox>.foot,body:has(.ipick .tin:focus) #frm>.foot{display:none}.chip{display:inline-block!important;line-height:1.6}
+.nm{display:inline-block;transform:scaleX(1.1);transform-origin:center;margin:0 .1em;white-space:nowrap}.sl{display:inline-block;transform:scaleX(.818);margin:0 -.05em}
+.numin{width:calc(100% / 1.1)!important;transform:scaleX(1.1);transform-origin:left center}.fl .numin{transform-origin:center;margin:0 auto}
+.tl .tm.two{display:flex;flex-direction:column;justify-content:space-between}
+.tl .tend{padding-bottom:12px;font-size:19px}.tl .tend small{display:block;font:700 11px/1.2 "Zen Kaku Gothic New",sans-serif;color:var(--c)}
+.tl .rseg{position:absolute;left:8px;top:34px;bottom:32px;border-left:2px dotted var(--dot)}
+.tl .edot{position:absolute;left:0;bottom:14px;width:18px;height:18px;border-radius:50%;background:var(--card);border:3px solid var(--dot)}
+
+.mvc{margin:4px 0;padding:10px 12px;border-radius:14px;background:transparent;border:1.5px dashed var(--mvt)}
+.mvc.next{border:2px solid var(--c)}
+.mvb{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--c);font-size:15px}.mvb svg{width:18px;height:18px}
+.dur{font-size:14px;color:var(--mute);margin-top:6px}.dur b{color:var(--ink)}
+.ends{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:start;margin-top:8px}
+.ends>div{display:flex;flex-direction:column;line-height:1.3}.ends small{font-size:12px;color:var(--mute)}
+.ends b{font:900 22px/1.2 "Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}.ends span{font-size:13px;color:var(--mute)}
+.ends .pl{font-weight:700;color:var(--ink);font-size:14px;overflow-wrap:anywhere}.ends .ar{padding-top:20px;color:var(--c);font-weight:800}
+.pd{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:#e0573d;border-radius:5px;padding:0 5px;margin-left:4px;white-space:nowrap}
+.mvc.arr{background:transparent}.acts:empty{display:none}
+.edb{flex:none;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--dot);background:var(--card);color:var(--dot);display:inline-flex;align-items:center;justify-content:center;padding:0;margin-left:auto}.edb svg{width:18px;height:18px}
+.cf{display:flex;align-items:flex-end;gap:8px;margin-top:8px}.cf .acts{margin-top:0;flex:1}.cf:has(.acts:empty):not(:has(.edb)){display:none}
+.btn.mvb2{background:var(--mv);color:#fff}
+.mvc.next{border:2px solid var(--mv)}.mvc .edb{border-color:var(--mvt);color:var(--mvt)}.mvrow .rail::after,.mvrow .edot{border-color:var(--mvt)}.mvrow .rseg{border-color:var(--mvt)}.vmid svg{color:var(--mvt)!important}.mvrow .flag{background:var(--mv);color:#fff}.mvrow .tend small{color:var(--mvt)}
+.mvh{font-weight:700;color:var(--mvt);font-size:15px}.mvh b{color:var(--ink)}
+.vm{display:flex;flex-direction:column;line-height:1.35}.vmm{font-weight:500;color:var(--mute);font-size:13px}
+.vpair{display:flex;flex-direction:column;margin-top:8px}
+.vpair .tb{overflow:visible}
+.tbl{display:flex;align-items:baseline;justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-top:2px}
+.vpair .tbt{font-size:28px}.vpair .tb{padding:8px 10px}
+.vmid{display:flex;align-items:center;gap:8px;padding:4px 0 4px 14px;color:var(--mute);font-size:13px;font-weight:700}.vmid svg{width:24px;height:24px;color:var(--c);flex:none}.vmid .bad{color:#d23b3b}
+.tl li.full{display:block;padding:6px 0}.tl li.full .mvc{margin:0}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);gap:4px;align-items:center;margin-top:8px}
+.tb{border:2px solid var(--line);border-radius:16px;padding:8px 10px;background:var(--card);line-height:1.25;align-self:stretch}
+
+.tbh{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--mute)}.tbh>span:first-child{flex:none;white-space:nowrap}.tbh .utc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbd{font-weight:700;font-size:14px;margin-top:4px}
+.tbt{font:900 clamp(26px,8vw,34px)/1.1 "Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+.tbj{font-size:12px;color:var(--mute);white-space:nowrap}.tbp{font-weight:700;font-size:15px;margin-top:4px;overflow-wrap:anywhere}
+.mid.bad svg{color:#d23b3b}.mid #elp{display:none}.mid{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--mute);font-size:12px;line-height:1.3;letter-spacing:-.02em;white-space:nowrap}.mid svg{width:22px;height:22px;color:var(--c)}.mid .bad{color:#d23b3b;font-weight:700}
+.tb select,.tb input{width:100%;min-height:42px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:4px 6px;margin-top:6px}
+.fpair .tb,.stc .tb,.rte .tb{background:var(--bg);border:1px solid var(--line)}
+.fpair .tb,.rte .tb{font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:132px;display:flex;flex-direction:column}
+.fpair .tb.on,.rte .tb.on{border-width:1px;border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}
+.fpair .tbt{font-size:clamp(28px,9vw,38px);margin-top:2px}.fpair .tbd{font-size:15px}
+.plrow{display:grid;grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);gap:4px;margin:6px 0 10px}
+.fl{display:block;position:relative;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:6px 10px 6px;min-height:64px;margin:0}
+.plrow .fl input{font-size:16px}.fl .k{display:block;font-size:12px;font-weight:400;color:var(--mute);line-height:1.3}
+.fl select,.fl input{display:block;width:100%;min-height:34px;border:0;background:transparent;font:700 18px/1.3 "Zen Kaku Gothic New",sans-serif;color:var(--ink);text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none;padding:2px 0;border-radius:0}
+.fl select{cursor:pointer}.fl:focus-within{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 20%,transparent)}
+.fl select:focus,.fl input:focus,.fl textarea:focus{outline:0}
+.fl input::placeholder,.fl textarea::placeholder{color:var(--mute);font-weight:500;font-size:15px}
+.fl:has(.flp) select,.fl:has(.flp) input{padding:2px 22px}
+.flp{position:absolute;right:8px;bottom:10px;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;pointer-events:none;background:var(--card)}.flp svg{width:14px;height:14px}
+.fla textarea{display:block;width:100%;min-height:70px;border:0;background:transparent;font:500 16px/1.5 "Zen Kaku Gothic New",sans-serif;color:var(--ink);resize:vertical;padding:2px 0}
+.plc{display:flex;align-items:center;gap:4px;min-height:44px;cursor:text}
+.sz{display:inline-grid;min-width:0;max-width:calc(100% - 38px)}.sz::after,.sz .plin{grid-area:1/1;font:700 17px/1.3 "Zen Kaku Gothic New",sans-serif;padding:4px 2px}.sz::after{content:attr(data-v) ' ';visibility:hidden;white-space:pre;overflow:hidden}
+.plin{width:100%;min-width:0;text-overflow:ellipsis;border:0;background:transparent;padding:4px 2px;font:700 17px/1.3 "Zen Kaku Gothic New",sans-serif;color:var(--ink);border-bottom:1px dashed transparent;border-radius:0}
+.plin:focus{outline:0;border-bottom-color:var(--c)}.plin::placeholder{color:var(--mute);font-weight:500}
+.pen{flex:none;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;border:1.5px solid var(--c);background:var(--card);color:var(--c);margin-left:4px}.pen svg{width:18px;height:18px}.plc:focus-within .pen{background:var(--c);color:#fff}
+.ph small{display:block;font-size:12px;color:var(--mute);font-weight:500}.ph small:empty{display:none}
+.stops{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 6px;scrollbar-width:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:10px}.seg button{min-height:42px;border:0;border-radius:11px;background:transparent;font-weight:700;font-size:16px;color:var(--mute)}.seg [aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.pls{align-items:flex-start}.pls .sar{align-self:flex-start;padding-top:22px}.pls .addc{align-self:flex-start;padding-top:6px}.pls .stc .fl{margin-bottom:0}
+.dlab{font-size:14px;font-weight:700;margin:14px 0 6px}.dlx{border:0;background:none;color:#d23b3b;font-size:12px;font-weight:700;min-height:32px;margin-top:2px}
+.stc{flex:none;width:min(38vw,150px);scroll-snap-align:start;display:flex;flex-direction:column}
+.stc .sz{max-width:calc(100% - 38px)}
+.stc .fl{margin-bottom:8px}.fl.same select{color:var(--mute);font-size:15px}.stc .tb{width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:96px}.stc .tb.on{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}
+.sdt.emp{font-size:16px!important;font-weight:700;color:var(--mute);padding:6px 0}.sdt{font:900 26px/1.2 "Zen Kaku Gothic New",sans-serif;margin-top:6px;font-variant-numeric:tabular-nums}
+.sar{flex:none;align-self:flex-start;color:var(--c);padding-top:110px}.sar svg{width:20px;height:20px}
+.addc{width:64px;align-items:center;justify-content:center;align-self:stretch}.addst{width:52px;height:52px;border-radius:50%;border:2px dashed var(--c);background:transparent;color:var(--c);font-size:26px;font-weight:700;margin-bottom:0}
+.plc:has(.szs){position:relative}.szs{position:static;display:inline-block}.szs::after{visibility:visible!important;display:block;overflow:hidden;text-overflow:ellipsis}.szs select.plin,.f .szs select.plin{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+select.plin,.f select.plin{width:100%;min-height:0;border:0;border-radius:0;background:transparent;padding:4px 2px;font:700 17px/1.3 "Zen Kaku Gothic New",sans-serif;appearance:none;-webkit-appearance:none;cursor:pointer;text-overflow:ellipsis}
+.sub.rt{font-weight:700;margin-top:2px}
+.cnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.cnav b{font-size:17px}.cnav button{width:44px;height:40px;border:0;border-radius:12px;background:var(--card);font-size:22px;font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal i{font-style:normal;font-size:12px;color:var(--mute);padding:2px 0}
+.cal button{min-height:42px;border:0;border-radius:12px;background:var(--card);font-weight:700;font-size:16px;position:relative}
+.cal .su{color:#d9534f}.cal .sa{color:#3a7bd5}.cal button.sel{background:var(--c);color:#fff}
+.cal button.mk::after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--c)}
+.pick{position:fixed;left:0;right:0;bottom:0;z-index:25;display:none;background:light-dark(#e6e8ee,#262a33);border-radius:22px 22px 0 0;padding:14px 0 calc(12px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px -12px rgba(0,0,0,.4)}
+.pick.on{display:block}.qapick{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;cursor:pointer}.qapick svg{width:20px;height:20px;flex:none}.qaphs{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}.qaph{position:relative;flex:none;width:96px;height:128px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--bg);display:flex;align-items:center;justify-content:center}.qaph img{width:100%;height:100%;object-fit:cover;display:block}.qaadd{font-size:30px;color:var(--c);cursor:pointer}.qaph .qax{width:26px;height:26px;font-size:14px}.qaph .qax{position:absolute;top:6px;right:6px}.bkl,.bkrr{min-width:0}.bkl{overflow:visible;position:relative;z-index:1}.bkl .bkin{max-width:none}.bkl .bkp{white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}.bkin{display:inline-block;max-width:100%}.meas .bkin{max-width:none;white-space:nowrap}.bkgh{display:flex;align-items:baseline;gap:8px;font-size:16px;font-weight:900;margin:16px 2px 6px}.bkgh small{font-size:12px;color:var(--mute);font-weight:700}.bkhd{position:relative;height:40px;margin:-30px 0 10px}.ddm{position:absolute;top:0;right:0;z-index:5;width:128px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}.ddm.open{box-shadow:0 12px 28px -10px rgba(0,0,0,.5)}.ddh,.ddo{display:flex;align-items:center;justify-content:flex-start;position:relative;width:100%;min-height:40px;padding:0 34px 0 14px;border:0;background:none;font-weight:800;font-size:14px;cursor:pointer;color:var(--ink)}.ddo{border-top:1px solid var(--line);font-weight:700;color:var(--mute)}.ddi{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;color:var(--mute)}.ddi svg{width:16px;height:16px}.bkf{position:relative;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:4px 0 8px;padding:2px 0}.bkf::-webkit-scrollbar{display:none}.bkf button{flex:none;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:84px;padding:7px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:800;font-size:15px;line-height:1.2;cursor:pointer}.bkf button small{font-size:11px;color:var(--mute);font-weight:700}.bkf button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}.bkf button[aria-pressed=true] small{color:rgba(255,255,255,.85)}.bkd{font-size:12px;color:var(--mute);font-weight:700;line-height:17px;min-height:17px;white-space:nowrap}.bksum{display:block;width:100%;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.bkr{display:grid;grid-template-columns:var(--bkwl,58px) 72px var(--bkwr,110px);justify-content:start;align-items:center;column-gap:12px;margin:10px 0 4px}.bkr.one{grid-template-columns:auto;justify-content:start}.bkt{font:900 20px/1.15 "Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.bkp{font-size:14px;font-weight:700;margin-top:2px;overflow-wrap:anywhere;align-self:start}.bkLp{width:max-content;word-break:keep-all;overflow-wrap:anywhere;position:relative;z-index:1}.bka{display:flex;justify-content:center;color:var(--c)}.bka svg{width:22px;height:22px}.bkdu{text-align:center;font-size:11px;color:var(--mute);font-weight:700;white-space:nowrap;line-height:14px;align-self:end;padding-bottom:1px}.bkr>.bkd{align-self:end}.bkdet{margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.bkc{position:relative}.bkc .bksum{padding-right:52px}.bkc>.cf.abs{position:absolute;right:12px;margin:0;transform:translateY(-100%);z-index:2}.bkc .bkr{margin:6px 0 0}.bkc .mv{font-size:15px;font-weight:700;color:var(--ink);padding:1px 8px;line-height:1.5;vertical-align:1px;background:light-dark(#dde2ea,#3d424c)}.bkmore{position:absolute;top:10px;right:10px;z-index:2;border:0;background:none;color:var(--ct);font-weight:700;font-size:14px;padding:6px 4px;cursor:pointer;display:inline-flex;align-items:center;gap:3px}.bkleg{display:grid;grid-template-columns:auto auto auto 1fr;column-gap:10px;row-gap:2px;font-size:14px;margin:6px 0 12px;align-items:baseline}.bkleg .bkln{font-weight:800}.bkld{color:var(--mute);font-size:13px;font-weight:800}.bklt{font-weight:800;font-variant-numeric:tabular-nums}.bklp{color:var(--ink);font-weight:700}.bkla{justify-self:center;color:var(--c);display:flex;height:22px;align-items:center}.bkla svg{width:18px;height:18px}.legadd{display:none;align-self:center;justify-self:center;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:0;background:var(--c);color:#fff;font:700 18px/26px sans-serif;cursor:pointer}.canleg .legadd{display:block}.rte{position:relative;margin:10px -16px 10px}.rtsc{display:flex;align-items:stretch;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.rtsc::-webkit-scrollbar{display:none}.rtc{flex:0 0 calc(50% - 24px);min-width:140px;scroll-snap-align:start;scroll-margin-left:16px;display:flex;flex-direction:column;gap:8px}.rtc .fl input{font-size:16px}.rtc .tb{min-height:112px}.rtc.tr{flex-basis:calc(50% - 24px)}.trrow{display:flex;gap:6px;align-items:center}.trrow>.fl{flex:1;min-width:0}.trrow .legx{flex:none}.trtb{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rtc.tr{flex-basis:calc(100% - 70px)!important}.nums{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.nums::-webkit-scrollbar{display:none}.nums>.fl{flex:1 0 132px}.flx{position:relative}.flx .legx{position:absolute;top:6px;right:6px;width:26px;height:26px;font-size:15px;line-height:26px}.flx .fl .k{padding-right:26px}.rtcon{flex:none;width:26px;display:flex;flex-direction:column;align-items:center}.rtcon .legadd{display:block;margin-top:19px}.rtcon .rtar{flex:1;display:flex;align-items:center;color:var(--c);padding-top:72px}.rtcon .legadd+.rtar{padding-top:0;margin-top:8px}.rtcon .rtar svg{width:20px;height:20px}.rtgap{flex:none;align-self:center;color:var(--c);display:flex}.rtgap svg{width:20px;height:20px}.rte .pick.ipick{left:12px;right:12px}.leg{margin:14px 0 12px;padding-top:12px;border-top:1px dashed var(--line)}.legh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.legh b{font-size:15px}.legx{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:0;background:var(--soft);color:var(--mute);font:700 17px/30px sans-serif;cursor:pointer}.bkmore svg{width:16px;height:16px;transition:transform .15s}.bkmore[aria-expanded=true] svg{transform:rotate(180deg)}.bkm small{font-size:12px;color:var(--mute);font-weight:700;white-space:nowrap}.tbrow{display:flex;align-items:center;justify-content:space-between;gap:6px}.tbx{display:none;flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--mute);font:700 17px/28px sans-serif;text-align:center;cursor:pointer}.tb.on.hasv .tbx{display:block}.fpair .tb select.tbz,.rte .tb select.tbz{display:none;min-height:30px;margin:6px 0 0;padding:0 8px;font-size:16px;font-weight:700;border-radius:999px;border:1.5px solid var(--c);background:var(--card);color:var(--c);align-self:flex-start;transform:scale(.8);transform-origin:left center;margin-bottom:-4px;width:125%;max-width:125%}.fpair .tb.on select.tbz,.rte .tb.on select.tbz{display:block}.fpair .tb.on [id*=jp],.rte .tb.on [id*=jp]{display:none}.fpair{position:relative}.pick.ipick{position:absolute;left:-4px;right:-4px;top:calc(100% + 6px);bottom:auto;z-index:6;border-radius:0;padding:0;margin:0;box-shadow:none;animation:none;background:var(--card)}.ipick .itz{display:block;width:100%;min-height:44px;margin-bottom:8px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:16px;padding:0 12px}.ipick .pchips{padding:8px 0 2px}.ipick .pchips button{background:var(--bg);border:1px solid var(--line)}.ipick .pchips [aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}.qk{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}.qk button{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:700 16px/1 "Zen Kaku Gothic New",sans-serif}.qk .ok{background:var(--c);border-color:var(--c);color:#fff}.tin{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none}.pick .wrap{padding:0 12px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.ph>div{min-width:0;flex:1 1 auto}.ph b{display:block;font:900 18px/1.2 "Zen Kaku Gothic New",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ph select{flex:0 1 auto;min-width:0}
+.ph select{min-height:40px;max-width:60%;border-radius:999px;border:2px solid var(--c);background:var(--card);color:var(--c);font-weight:700;padding:0 12px;font-size:16px}
+.pchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:10px}
+.pchips button{flex:none;min-width:92px;min-height:56px;border-radius:14px;border:2px solid transparent;background:var(--card);font-weight:800;font-size:16px;line-height:1.2}
+.pchips button small{display:block;font-size:11px;font-weight:700;color:var(--mute)}
+.pchips [aria-pressed=true]{background:var(--c);color:#fff}.pchips [aria-pressed=true] small{color:#fff}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.keys button{min-height:50px;border:0;border-radius:12px;background:var(--card);font:700 22px/1 "Zen Kaku Gothic New",sans-serif}
+.keys .k0{grid-column:span 2}.keys .ok{background:var(--c);color:#fff;font-size:17px}.keys [data-k=clr]{font-size:14px}.keys [data-k=":00"],.keys [data-k=":30"]{font-size:18px}
+.tb{overflow:hidden}.tb input:focus,.tb select:focus{outline:2px solid var(--c);outline-offset:-2px}.tb input,.tb select{display:block;max-width:100%}.tb input[type=time]{-webkit-appearance:none;appearance:none;text-align:left;font:900 19px/1.2 "Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+.tb .tbj{margin-top:4px;white-space:normal}
+.ft{font-weight:700;margin-top:4px;overflow-wrap:anywhere}
+.acts a,.acts button{min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:10px;background:var(--soft);border:0;font-size:14px;font-weight:700;text-decoration:none}
+.code{font:800 20px/1.3 "Zen Kaku Gothic New",sans-serif;letter-spacing:.02em;overflow-wrap:anywhere}
+.lbl{font-size:13px;color:var(--mute);margin-top:8px}
+.bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin:6px 0 14px}
+.bar i{display:block;height:100%;background:var(--c);border-radius:99px;transition:width .3s}
+.pkseg{margin:4px 0 12px}.pkseg button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;font-size:15px;min-height:52px}.pkseg small{font-size:11px;font-weight:700;opacity:.8}
+.pkc{display:flex;align-items:center;gap:12px;margin:6px 0;padding:10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.pkx{appearance:none;-webkit-appearance:none;flex:none;width:26px;height:26px;margin:0;border-radius:8px;border:2px solid var(--mute);background:transparent;display:grid;place-content:center;cursor:pointer}.pkx::after{content:"";width:12px;height:6px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:translateY(-2px) rotate(-45deg);opacity:0}.pkx:checked{background:var(--c);border-color:var(--c)}.pkx:checked::after{opacity:1}.pkx:disabled{opacity:.5}
+.pkb{flex:1;min-width:0;cursor:pointer;line-height:1.4}.pkt{font-weight:700;font-size:16px;overflow-wrap:anywhere}.pkc.done .pkt{color:var(--mute);text-decoration:line-through}
+.pktg{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;background:var(--soft);color:var(--mute);vertical-align:2px;white-space:nowrap}.pktg.am{background:color-mix(in srgb,#f2994a 22%,transparent);color:light-dark(#9a4f0c,#f6b77a)}.pkc .edb{width:32px;height:32px}
+.pkh{font-size:14px;font-weight:700;color:var(--mute);margin:16px 2px 4px}
+.pk{display:flex;align-items:center;gap:12px;padding:6px 4px;border-bottom:1px solid var(--line)}
+.pk input{width:26px;height:26px;accent-color:var(--c);flex:none}
+.pk button{flex:1;text-align:left;border:0;background:none;min-height:44px;padding:0;font-size:16px}
+.pk.done button{color:var(--mute);text-decoration:line-through}
+.pk small{color:var(--mute);font-size:12px;white-space:nowrap}
+.seg3{grid-template-columns:repeat(3,1fr)}.sheet .seg{margin-bottom:14px}
+.fabp{position:fixed;right:max(16px,calc(50vw - 344px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:7;width:60px;height:60px;border-radius:50%;border:0;background:var(--c);color:#fff;font-size:34px;font-weight:500;line-height:1;box-shadow:0 10px 24px -8px rgba(0,0,0,.45)}
+main.trip{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.qa{display:flex;gap:8px;margin:0 0 10px}.qa input{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}.qa input:focus{outline:0;border-color:var(--c)}.qa .btn{flex:none}
+.qapv{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:0 0 14px}.qai{position:relative;border-left:4px solid var(--c);padding:6px 36px 6px 10px;margin-bottom:8px;font-size:14px}.qai.mv{border-left-color:var(--mv)}.qai .h{font-weight:700;font-size:16px}.qai .s{color:var(--mute);font-size:13px}
+.qai.del{border-left-color:#d23b3b}.qai.del .h{text-decoration:line-through;color:var(--mute)}.qai.upd{border-left-style:dashed}
+.fla:has(.mic){position:relative}.fla:has(.mic) textarea{padding-right:52px}.mic{position:absolute;right:10px;bottom:10px;width:42px;height:42px;border-radius:50%;border:0;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center}.mic.on{background:#d23b3b;animation:pulse 1.2s infinite}@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,#d23b3b 25%,transparent)}}@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.qax{position:absolute;right:0;top:4px;width:32px;height:32px;border:0;border-radius:50%;background:var(--soft);font-size:16px}
+.tot{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.tot .n{font:900 clamp(34px,10vw,46px)/1.1 "Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+.rows{list-style:none;margin:10px 0 0;padding:0}
+.rows li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.rows .r{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+html,body{overscroll-behavior-y:none}
+.tabs,.fabp,.fab{translate:0 calc(var(--vb,0px) * -1)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(4,1fr);padding:0}
+.tabs button{border:0;background:none;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mute)}
+.tabs svg{width:24px;height:24px}
+.tabs button[aria-current=true]{color:var(--dot)}
+/* sheet */
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(10,12,16,.45);display:none;align-items:flex-end;justify-content:center}
+.scrim.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}.bar i{transition:none}}
+.sheet.fixh{height:min(620px,92vh)}.sheet.shorth{height:min(620px,92vh)}#frm>.foot,#qaBox>.foot{position:sticky;bottom:0;z-index:3;background:transparent;margin:12px 0 0;padding:12px 0 calc(30px + env(safe-area-inset-bottom));pointer-events:none}#frm>.foot .btn,#qaBox>.foot .btn{pointer-events:auto;box-shadow:0 8px 20px -6px rgba(0,0,0,.35)}#frm>.foot .btn.ghost,#qaBox>.foot .btn.ghost{background:var(--card);border:1px solid var(--line)}.sheet:has(#frm>.foot),.sheet:has(#qaBox>.foot){padding-bottom:0}.sheet h3{font-size:21px;margin-bottom:18px}.sh3{display:flex;align-items:center;gap:10px}.sh3 .edb{margin-left:0}
+.f{display:block;margin-bottom:12px}
+.f span{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
+.f input:not([type=checkbox]):not([type=radio]),.f select,.f textarea{width:100%;min-height:46px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:8px 12px}
+.f textarea{min-height:76px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}
+.chk input{width:24px;height:24px;accent-color:var(--c)}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw label{position:relative}
+.sw input{position:absolute;opacity:0}
+.sw i{display:block;width:40px;height:40px;border-radius:50%;background:var(--s);border:3px solid transparent}
+.sw input:checked+i{border-color:var(--ink)}
+.sw input:focus-visible+i{outline:3px solid var(--c);outline-offset:2px}
+.abroad-only{display:none}.abroad .abroad-only{display:block}
+.foot{display:flex;gap:10px;margin-top:8px}
+.foot .btn{flex:1}
+.hint{font-size:13px;color:var(--mute);margin:-6px 0 12px}
+.fh{margin:16px 0 8px;font-size:15px;padding-top:12px;border-top:1px solid var(--line)}
+#elp{margin:0 0 12px;font-size:15px;color:var(--ink);font-weight:700}#elp:empty{display:none}
+.bigview{position:fixed;inset:0;z-index:30;background:#fff;color:#111;display:none;flex-direction:column;justify-content:center;padding:24px;gap:18px}
+.bigview.on{display:flex}
+.bigview p{font:700 clamp(26px,7vw,44px)/1.4 "Zen Kaku Gothic New",sans-serif;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.imgbox{margin-top:12px;padding-bottom:10px}.iadd input{display:none!important}.imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.ith{position:relative;width:112px;height:84px;border-radius:12px;overflow:hidden;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--mute)}.ith img{width:100%;height:100%;object-fit:cover}
+.itx{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:1;padding:0}
+.imgs{justify-content:center}.iadd{width:200px;height:84px;border-radius:12px;border:0;background:color-mix(in srgb,var(--ink) 8%,transparent)!important;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--mute);cursor:pointer;background:var(--bg)}
+.pimgs{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}.pim{flex:none;width:64px;height:64px;border-radius:10px;overflow:hidden;border:0;padding:0;background:var(--soft)}.pim img{width:100%;height:100%;object-fit:cover}
+.imv{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}.imv.on{display:flex}.imv img{max-width:100%;max-height:80vh;object-fit:contain;border-radius:8px}
+.cfm{position:fixed;inset:0;z-index:45;background:rgba(10,12,16,.55);display:none;align-items:center;justify-content:center;padding:24px}.cfm.on{display:flex}
+.cfmb{background:var(--card);border-radius:20px;padding:20px;width:100%;max-width:360px;box-shadow:0 20px 40px -20px rgba(0,0,0,.5)}.cfmt{font-weight:700;font-size:17px;margin:0 0 6px;overflow-wrap:anywhere}.cfms{color:var(--mute);font-size:14px;margin:0 0 16px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:#1b1e24;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;max-width:90vw}
+.toast.on{display:block}
+@media(max-width:380px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap" id="top"><span class="brand">たびのしおり</span></div></header>
+<div id="app"><main class="wrap"><p class="note">読み込み中…</p></main></div>
+<nav class="tabs" id="tabs" hidden></nav>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="bigview" id="bigview"><p id="bigtext"></p><button class="btn" id="bigclose" style="background:#111">閉じる</button></div>
+<div class="imv" id="imv" role="dialog" aria-modal="true" aria-label="画像"><img id="imvImg" alt=""><button type="button" class="btn" id="imvX">閉じる</button></div>
+<div class="cfm" id="cfm" role="alertdialog" aria-modal="true" aria-labelledby="cfmT"><div class="cfmb"><p id="cfmT" class="cfmt"></p><p id="cfmS" class="cfms"></p><div class="foot"><button type="button" class="btn danger" id="cfmOk">削除する</button><button type="button" class="btn ghost" id="cfmNo">キャンセル</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const COLORS=[['空','#3d6fcc','#3b9fc8'],['赤','#c8323f','#f07a84'],['夕焼け','#e0573d','#f2994a'],['桜','#d4467c','#f08cb0'],['森','#3c8549','#7cc26a'],['夜','#4b4fb3','#8a8ff0'],['墨','#7d8596','#b9c0cd']];
+const TZS=[['Asia/Tokyo','日本'],['Asia/Seoul','韓国'],['Asia/Taipei','台湾'],['Asia/Shanghai','中国'],['Asia/Hong_Kong','香港'],['Asia/Macau','マカオ'],['Asia/Bangkok','タイ'],['Asia/Ho_Chi_Minh','ベトナム'],['Asia/Phnom_Penh','カンボジア'],['Asia/Singapore','シンガポール'],['Asia/Kuala_Lumpur','マレーシア'],['Asia/Manila','フィリピン'],['Asia/Jakarta','インドネシア（ジャカルタ）'],['Asia/Makassar','インドネシア（バリ）'],['Asia/Kolkata','インド'],['Asia/Kathmandu','ネパール'],['Asia/Dubai','UAE（ドバイ）'],['Asia/Qatar','カタール'],['Europe/Istanbul','トルコ'],['Africa/Cairo','エジプト'],['Europe/London','イギリス'],['Europe/Dublin','アイルランド'],['Europe/Paris','フランス'],['Europe/Brussels','ベルギー'],['Europe/Amsterdam','オランダ'],['Europe/Luxembourg','ルクセンブルク'],['Europe/Berlin','ドイツ'],['Europe/Zurich','スイス'],['Europe/Vienna','オーストリア'],['Europe/Prague','チェコ'],['Europe/Budapest','ハンガリー'],['Europe/Warsaw','ポーランド'],['Europe/Rome','イタリア'],['Europe/Madrid','スペイン'],['Europe/Lisbon','ポルトガル'],['Europe/Athens','ギリシャ'],['Europe/Copenhagen','デンマーク'],['Europe/Stockholm','スウェーデン'],['Europe/Oslo','ノルウェー'],['Europe/Helsinki','フィンランド'],['Atlantic/Reykjavik','アイスランド'],['America/New_York','アメリカ（東部・NY）'],['America/Chicago','アメリカ（中部）'],['America/Denver','アメリカ（山岳部）'],['America/Los_Angeles','アメリカ（西部・LA）'],['America/Toronto','カナダ（東部）'],['America/Vancouver','カナダ（西部）'],['America/Mexico_City','メキシコ'],['America/Sao_Paulo','ブラジル'],['America/Lima','ペルー'],['Pacific/Honolulu','ハワイ'],['Pacific/Guam','グアム'],['Pacific/Saipan','サイパン'],['Pacific/Palau','パラオ'],['Australia/Sydney','オーストラリア（シドニー）'],['Australia/Brisbane','オーストラリア（ケアンズ）'],['Australia/Perth','オーストラリア（パース）'],['Pacific/Auckland','ニュージーランド'],['Pacific/Tahiti','タヒチ']];
+const CURS=['USD','EUR','KRW','TWD','CNY','HKD','THB','VND','SGD','MYR','PHP','IDR','INR','AED','GBP','CHF','AUD','NZD','CAD'];
+const MOVES=['','徒歩','電車','新幹線','飛行機','バス','車','タクシー','船'];
+const BOOKCATS=['ホテル','航空券','鉄道','バス','レンタカー','ツアー・チケット','レストラン','その他'];
+const PACKCATS=['必需品','衣類','洗面・衛生','電子機器','その他'];
+const TPL_DOM=[['財布・現金','必需品','carry'],['保険証','必需品','carry'],['交通系ICカード','必需品','carry'],['着替え','衣類','suit'],['下着','衣類','suit'],['靴下','衣類','suit'],['パジャマ','衣類','suit',1],['洗面用具','洗面・衛生','suit',1],['スキンケア用品','洗面・衛生','suit',1],['コスメ','洗面・衛生','suit',1],['常備薬','洗面・衛生','carry'],['スマホ充電器','電子機器','carry',1],['モバイルバッテリー','電子機器','carry'],['ヘアアイロン','電子機器','suit',1],['タンブラー','その他','carry']];
+const TPL_ABR=[['パスポート','必需品','carry'],['航空券（eチケット控え）','必需品','carry'],['海外旅行保険の証書','必需品','carry'],['クレジットカード','必需品','carry'],['現地通貨','必需品','carry'],['ボールペン（入国書類用）','必需品','carry'],['着替え','衣類','suit'],['下着','衣類','suit'],['靴下','衣類','suit'],['洗面用具','洗面・衛生','suit',1],['スキンケア用品','洗面・衛生','suit',1],['コスメ','洗面・衛生','suit',1],['ヘアアイロン','電子機器','suit',1],['タンブラー','その他','carry'],['常備薬','洗面・衛生','carry'],['変換プラグ','電子機器','suit'],['SIM・Wi-Fiルーター','電子機器','carry'],['スマホ充電器','電子機器','carry',1],['モバイルバッテリー','電子機器','carry']];
+const WD='日月火水木金土';
+const PREFS='北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県'.split(' ');
+function stopsOf(t){if(Array.isArray(t.stops)&&t.stops.length)return t.stops.filter(x=>x&&typeof x==='object').map(x=>({tz:okTz(x.tz),date:typeof x.date==='string'?x.date:'',name:typeof x.name==='string'&&x.name?x.name:tzName(okTz(x.tz))}));const a=[{tz:'Asia/Tokyo',date:t.start||''}];if(t.abroad&&t.tz&&t.tz!=='Asia/Tokyo')a.push({tz:okTz(t.tz),date:t.start||''});a.push({tz:'Asia/Tokyo',date:t.end||t.start||''});return a}
+function tzOn(t,d){const st=stopsOf(t);let z=null;for(const x of st){if(x.date&&d&&x.date<=d)z=x.tz}if(!z)z=st.length>1?(st.find(x=>x.tz!=='Asia/Tokyo')||st[0]).tz:st[0].tz;return okTz(z)}
+function routeTxt(t){const st=stopsOf(t);if(st.length<3)return'';return st.slice(1,-1).map(x=>x.name).filter(Boolean).join(' > ')}
+const curTz=t=>tzOn(t,nowIn('Asia/Tokyo').date);
+const svgCam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const svgPen='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+const svgBs='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/></svg>';
+const svgMic='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const svgDown='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6"/></svg>';
+const svgMove='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6"/></svg>';
+const tzName=z=>(TZS.find(x=>x[0]===z)||['',z])[1];
+function tzOff(tz,ms){try{const p={};new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(new Date(ms)).forEach(x=>p[x.type]=x.value);return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour%24,+p.minute)-Math.floor(ms/6e4)*6e4}catch(e){return 0}}
+function toUtc(date,time,tz){const d=pd(date);if(!d||!/^\d{2}:\d{2}$/.test(time||''))return null;const g=d.getTime()+(+time.slice(0,2))*36e5+(+time.slice(3))*6e4;let u=g-tzOff(tz,g);u=g-tzOff(tz,u);return u}
+function addDays(s,n){const d=pd(s);if(!d)return'';d.setUTCDate(d.getUTCDate()+n);return ymd(d)}
+const arrDay=p=>p.day?addDays(p.day,Number(p.endOff)||0):'';
+function elapsed(p,t){const fz=t.abroad?okTz(p.fromTz||'Asia/Tokyo'):'Asia/Tokyo',tz=t.abroad?okTz(p.toTz||tzOn(t,arrDay(p))):'Asia/Tokyo';const a=toUtc(p.day,p.time,fz),b=toUtc(arrDay(p),p.end,tz);if(a==null||b==null)return{txt:''};const d=Math.round((b-a)/6e4);if(d<=0)return{txt:'到着が出発より前です',bad:true,a,b};const h=Math.floor(d/60),m=d%60;return{txt:((h?h+'時間':'')+(m?m+'分':''))||'0分',a,b}}
+function instants(p,t){const fz=t.abroad?okTz(p.fromTz||'Asia/Tokyo'):'Asia/Tokyo',tz=t.abroad?okTz(p.toTz||tzOn(t,arrDay(p))):'Asia/Tokyo';return{fz,tz,a:toUtc(p.day,p.time,fz),b:toUtc(arrDay(p),p.end,tz)}}
+function utcLbl(tz,ms){const o=Math.round(tzOff(tz,ms==null?Date.now():ms)/6e4),h=Math.floor(Math.abs(o)/60),m=Math.abs(o)%60;return'UTC'+(o<0?'−':'+')+h+(m?':'+String(m).padStart(2,'0'):'')}
+function jpAt(ms,localDate){if(ms==null)return'';const j=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(ms));return'日本時間 '+(j.slice(0,10)!==localDate?md(j.slice(0,10))+' ':'')+j.slice(11,16)}
+function tbox(cls,lbl,tz,date,time,ms,place,abroad){return`<div class="tb ${cls}"><div class="tbh"><span>${lbl}</span>${abroad?`<span class="utc">${esc(utcLbl(tz,ms))}</span>`:''}</div>${place?`<div class="tbp">${esc(place)}</div>`:''}</div>`}
+function durTxt(a,b){const m=x=>/^\d{2}:\d{2}$/.test(x||'')?(+x.slice(0,2))*60+(+x.slice(3)):null;let s=m(a),e=m(b);if(s==null||e==null)return'';let d=e-s;if(d<0)d+=1440;if(!d)return'';const h=Math.floor(d/60),mi=d%60;return(h?h+'時間':'')+(mi?mi+'分':'')}
+const S={qa:{text:'',busy:false,items:null,msg:''},sample:null,state:'loading',db:null,user:null,me:null,canWrite:null,trips:[],items:[],itemsFor:null,itemsLoaded:false,unsub:null,view:'home',tid:null,tab:'plan',day:null,names:{},stale:false,pend:{}};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen=n=>'¥'+Math.round(Number(n)||0).toLocaleString('ja-JP');
+const okColor=c=>/^#[0-9a-f]{6}$/i.test(c||'')?(['#3b4150','#646c7e'].includes(String(c).toLowerCase())?'#7d8596':String(c).toLowerCase()==='#2b6be0'?'#3d6fcc':c):'#3d6fcc';
+const okTz=z=>TZS.some(t=>t[0]===z)?z:'Asia/Tokyo';
+const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,16);
+const pd=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')?new Date(s+'T00:00:00Z'):null;
+const ymd=d=>d.toISOString().slice(0,10);
+const md=s=>{const d=pd(s);return d?`${d.getUTCMonth()+1}/${d.getUTCDate()}(${WD[d.getUTCDay()]})`:''};
+function nowIn(tz){try{const p=new Intl.DateTimeFormat('sv-SE',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());return{date:p.slice(0,10),time:p.slice(11,16)}}catch(e){const d=new Date();return{date:ymd(d),time:d.toTimeString().slice(0,5)}}}
+function days(t){const a=pd(t.start),b=pd(t.end)||a;if(!a)return[];const out=[];for(let d=new Date(a);d<=b&&out.length<60;d.setUTCDate(d.getUTCDate()+1))out.push(ymd(d));return out}
+function status(t){const today=nowIn(curTz(t)).date;const ds=days(t);if(!ds.length)return{k:'none',txt:'日程未定'};
+  if(today<ds[0]){const n=Math.round((pd(ds[0])-pd(today))/864e5);return{k:'soon',txt:n===1?'明日出発':`出発まであと${n}日`}}
+  if(today>ds[ds.length-1])return{k:'past',txt:'おつかれさまでした'};
+  return{k:'now',txt:`旅行中・${ds.indexOf(today)+1}日目`,today}}
+function nights(t){const n=days(t).length;return n?(n===1?'日帰り':`${n-1}泊${n}日`):''}
+const arc=`<svg class="arc" viewBox="0 0 170 80" fill="none" aria-hidden="true"><path d="M10 70 C 40 10, 120 2, 158 30" stroke="#fff" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/><circle cx="10" cy="70" r="5" fill="#fff"/><g transform="translate(150 26) rotate(28)"><path d="M-12 0 L12 0 M0 0 L-6 -9 M0 0 L-6 9 M-10 0 L-14 -5 M-10 0 L-14 5" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></g></svg>`;
+const icon={plan:'<path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',book:'<path d="M4 8a2 2 0 0 0 0 4v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4a2 2 0 0 0 0-4V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1z" transform="translate(0 1.5)"/><path d="M14 6v12" stroke-dasharray="2 2"/>',pack:'<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M4 7h16v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M9 13l2 2 4-4"/>',spend:'<circle cx="12" cy="12" r="8.5"/><path d="M9 8l3 4 3-4M12 12v5M9 13h6M9 15.5h6"/>'};
+const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon[k]}</svg>`;
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+const trip=()=>S.trips.find(t=>t.id===S.tid);
+const nm=id=>id?(S.names[id]||(id===S.me?'自分':'メンバー')):'未設定';
+const writable=()=>S.db&&S.canWrite!==false;
+
+/* ---------- writes (one at a time per document) ---------- */
+function write(path,fn){const run=async()=>{try{await fn()}catch(e){const c=e&&e.code;if(c==='unavailable'){await new Promise(r=>setTimeout(r,600+Math.random()*900));try{await fn();return}catch(e2){}}
+  if(c==='invalid_argument'){S.canWrite=false;toast('このしおりは閲覧のみです（編集権限がありません）');render()}else if(c==='quota_exceeded')toast('保存できる件数の上限です。不要な項目を削除してください');else toast('保存できませんでした。通信状況を確認してください')}};
+  S.pend[path]=(S.pend[path]||Promise.resolve()).then(run);return S.pend[path]}
+const tripRef=id=>S.db.collection('trips').doc(id);
+const itemRef=(tid,id)=>S.db.collection('trips/'+tid+'/items').doc(id);
+const setItem=(tid,id,data)=>write('i/'+id,()=>itemRef(tid,id).set(data));
+
+/* ---------- routing ---------- */
+function route(){const h=location.hash.slice(1);const m=/^t-([a-z0-9]+)$/.exec(h);if(m){S.view='trip';if(S.tid!==m[1]){S.tid=m[1];S.day=null;S.tab='plan'}}else{S.view='home';S.tid=null}
+  if(S.view==='trip'&&S.db&&S.itemsFor!==S.tid)subItems(S.tid);if(S.view==='trip'&&S.db&&S.state==='ready')joinTrip(trip());render()}
+addEventListener('hashchange',route);
+function go(h){if(location.hash.slice(1)===h)route();else location.hash=h}
+
+/* ---------- data ---------- */
+function subItems(tid){if(S.unsub)S.unsub();S.items=[];S.itemsLoaded=false;S.itemsFor=tid;
+  S.unsub=S.db.collection('trips/'+tid+'/items').onSnapshot(s=>{S.items=s.docs.map(d=>Object.assign({id:d.id},d.data()));S.itemsLoaded=true;names();orphanFix(tid);render()},()=>{S.itemsLoaded=true;render()})}
+async function names(){if(!S.user||!S.user.profiles)return;const ids=new Set();S.trips.forEach(t=>(Array.isArray(t.members)?t.members:[]).forEach(i=>typeof i==='string'&&ids.add(i)));S.items.forEach(i=>{if(typeof i.payer==='string')ids.add(i.payer);if(typeof i.by==='string')ids.add(i.by)});if(S.me)ids.add(S.me);
+  const need=[...ids].filter(i=>!(i in S.names));if(!need.length)return;try{const ps=await S.user.profiles(need);need.forEach(i=>{S.names[i]=(ps&&ps[i]&&ps[i].name)||''});render()}catch(e){}}
+const joined=new Set();
+function joinTrip(t){if(!S.me||!writable()||!t||joined.has(t.id))return;joined.add(t.id);const m=Array.isArray(t.members)?t.members:[];if(m.includes(S.me))return;write('t/'+t.id,()=>tripRef(t.id).update({members:m.concat(S.me)}))}
+
+/* ---------- render ---------- */
+function render(){const ae=document.activeElement,qf=ae&&ae.id==='qaIn'?[ae.selectionStart,ae.selectionEnd]:null;const t=trip();const pdc=document.querySelector('.days');const pScroll=pdc?pdc.scrollLeft:null;{const cc=t?okColor(t.color):'#3d6fcc',row=COLORS.find(x=>x[1].toLowerCase()===cc.toLowerCase()),rs=document.documentElement.style;rs.setProperty('--c',cc);if(row){rs.setProperty('--mv',row[2])}else rs.removeProperty('--mv');if(row&&row[0]==='墨')rs.setProperty('--dot','light-dark(#5f6778,#ffffff)');else rs.removeProperty('--dot')}
+  $('top').innerHTML=S.view==='trip'?`<button class="ib" data-a="home" aria-label="旅行一覧へ戻る">‹ 一覧</button><span class="brand"></span>${t&&writable()?'<button class="ib" data-a="edit-trip" aria-label="旅行を編集"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>':''}`:`<span class="brand">たびのしおり</span><button class="ib" data-a="settings" aria-label="設定"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`;
+  $('app').innerHTML=(S.view==='trip'?tripView(t):homeView())+(S.view==='trip'&&t&&writable()?`<button class="fabp" data-add="${S.tab==='plan'?'new':S.tab}" aria-label="追加">＋</button>`:'');if(qf){const q=$('qaIn');if(q){q.focus();try{q.setSelectionRange(qf[0],qf[1])}catch(e){}}}
+  layoutChart();layoutBook();const dc=document.querySelector('.days'),db=dc&&dc.querySelector('[aria-pressed=true]');if(dc){if(pScroll!=null)dc.scrollLeft=pScroll;if(db){const L0=db.offsetLeft-dc.offsetLeft,R0=L0+db.offsetWidth;let to=null;const pv=db.previousElementSibling;const ch=[...dc.querySelector('.drow').children],f0=ch[0].offsetLeft,slot=k=>ch[Math.min(k,ch.length-1)].offsetLeft-f0,rel=db.offsetLeft-f0,mx=dc.scrollWidth-dc.clientWidth;
+    if(R0>dc.scrollLeft+dc.clientWidth)to=rel-slot(2);else if(L0<dc.scrollLeft+4){if(!pv)to=dc.scrollLeft>0?0:null;else to=rel-slot(1)}if(to!=null)to=Math.max(0,Math.min(mx,to));if(to!=null){const sm=pScroll!=null&&!matchMedia('(prefers-reduced-motion: reduce)').matches;requestAnimationFrame(()=>dc.scrollTo({left:to,behavior:sm?'smooth':'auto'}))}}}
+  const tb=$('tabs');if(S.view==='trip'&&t){tb.hidden=false;tb.innerHTML=`<div class="wrap">${[['plan','日程'],['book','予約'],['pack','持ち物'],['spend','支出']].map(([k,l])=>`<button data-tab="${k}" aria-current="${S.tab===k}">${svg(k)}${l}</button>`).join('')}</div>`}else tb.hidden=true;
+  }
+function banner(){if(S.state==='nodb')return'<p class="note">保存と共有にはClaudeへのサインインが必要です。Claudeでこのページを開くと、同行者と一緒に編集できます。</p>';
+  if(S.stale)return'<p class="note">データに接続できていません。表示が最新でない可能性があります。</p>';
+  if(S.canWrite===false)return'<p class="note">閲覧のみで開いています。編集するには、作成者に「編集者」として招待してもらってください。</p>';return''}
+function homeView(){if(S.state==='loading')return'<main class="wrap"><p class="note">読み込み中…</p></main>';
+  const list=sortedTrips().map(t=>({t,s:status(t)}));
+  const cards=list.map(({t,s})=>`<button class="cover ${s.k==='past'?'past':''}" style="--tc:${okColor(t.color)}" data-open="${esc(t.id)}">${arc}<div class="d">${esc(t.title||t.dest||'旅行')}</div><div class="m"><span class="chip">${esc(md(t.start))}${t.end&&t.end!==t.start?' 〜 '+esc(md(t.end)):''}</span>${t.abroad?'<span class="chip">海外</span>':''}</div></button>`).join('');
+  return`<main class="wrap"><section class="hero"><h1>旅行一覧</h1><p>みんなで作って、旅行中はサッと見る。</p></section>${banner()}
+  ${S.trips.length?`<div class="covers">${cards}</div>`:`<div class="empty" style="margin:16px 0 120px"><svg viewBox="0 0 120 80" fill="none" aria-hidden="true"><path d="M8 70 C 30 10, 90 0, 112 24" stroke="currentColor" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/><circle cx="8" cy="70" r="6" fill="currentColor"/><circle cx="112" cy="24" r="8" stroke="currentColor" stroke-width="3"/></svg><p>まだ旅行がありません。<br>最初のしおりを作りましょう。</p></div>`}
+  </main>${writable()?'<button class="btn fab" data-a="new-trip">＋ 新しい旅行</button>':''}`}
+function tripView(t){if(!t)return S.state==='loading'?'<main class="wrap"><p class="note">読み込み中…</p></main>':'<main class="wrap"><p class="note">この旅行は見つかりませんでした。削除されたか、表示する権限がありません。</p></main>';
+  const s=status(t);const tz=curTz(t);let clock='';
+  if(t.abroad){const lo=nowIn(tz),jp=nowIn('Asia/Tokyo');const cityName=(TZS.find(z=>z[0]===tz)||['',''])[1];clock=`<div class="clock"><div><small>現地（${esc(cityName)}）</small><b>${esc(lo.time)}</b>${lo.date!==jp.date?`<small>${esc(md(lo.date))}</small>`:''}</div><div><small>日本</small><b>${esc(jp.time)}</b>${lo.date!==jp.date?`<small>${esc(md(jp.date))}</small>`:''}</div></div>`}
+  const rate=t.abroad&&t.cur&&Number(t.rate)>0?`<span class="chip">1 ${esc(t.cur)} = ${esc(Number(t.rate))}円</span>`:'';
+  const body=!S.itemsLoaded?'<p class="note">読み込み中…</p>':({plan:planTab,book:bookTab,pack:packTab,spend:spendTab}[S.tab]||planTab)(t,s);
+  return`<section class="band">${arc}<div class="wrap"><h1>${esc(t.title||t.dest||'旅行')}</h1><div class="sub">${esc(md(t.start))}${t.end&&t.end!==t.start?' 〜 '+esc(md(t.end)):''}<span style="margin-left:.4em">${esc(nights(t))}</span></div>${routeTxt(t)?`<div class="sub rt">${esc(routeTxt(t))}</div>`:''}${rate?`<div class="row">${rate}</div>`:''}</div></section><main class="wrap trip">${banner()}${body}</main>`}
+const add=()=>'';
+function planTab(t,s){const ds=days(t);
+  const plans=S.items.filter(i=>i.kind==='plan');const undated=plans.filter(p=>!ds.includes(p.day));if(!S.day||(S.day==='none'?!undated.length:!ds.includes(S.day)))S.day=s.k==='now'?s.today:ds[0];
+  const chips=ds.map((d,i)=>`<button data-day="${d}" aria-pressed="${S.day===d}"><small>${i+1}日目${s.today===d?'<em>今日</em>':''}</small>${esc(md(d))}</button>`).join('')+(undated.length?`<button data-day="none" aria-pressed="${S.day==='none'}"><small>${undated.length}件</small>未定</button>`:'');
+  const arrs=S.day==='none'?[]:plans.filter(p=>p.ptype==='move'&&p.day&&arrDay(p)!==p.day&&arrDay(p)===S.day).map(p=>Object.assign({},p,{arr:true,time:p.end}));
+  const list=(S.day==='none'?undated:plans.filter(p=>p.day===S.day)).concat(arrs).sort((a,b)=>String(a.time||'99').localeCompare(String(b.time||'99')));
+  let nextId=null;if(s.k==='now'&&S.day===s.today){const now=nowIn(curTz(t)).time;const n=list.find(p=>p.time&&p.time>=now&&!p.arr);nextId=n&&n.id}
+  const spot=p=>`<li>${tmc(p.time,p.end,Number(p.endOff)?arrDay(p):'')}<div><div class="it ${p.id===nextId?'next':''}">${p.id===nextId?'<span class="flag">次の予定</span><br>':''}${p.move?`<span class="mv">${esc(p.move)}</span>`:''}<span class="h">${esc(p.title||'予定')}</span>${p.place?`<div class="s">${esc(p.place)}</div>`:''}${p.memo?`<div class="s">${esc(p.memo)}</div>`:''}${Array.isArray(p.imgs)&&p.imgs.filter(okImg).length?`<div class="pimgs">${p.imgs.filter(okImg).map(id=>`<button type="button" class="pim" data-img="${esc(id)}" aria-label="画像を大きく表示"><img src="/_blob/${esc(id)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}<div class="cf"><div class="acts">${p.place?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.place)}" target="_blank" rel="noopener">地図で開く</a>`:''}${typeof p.url==='string'&&/^https:\/\//i.test(p.url)?`<a href="${esc(p.url)}" target="_blank" rel="noopener">リンクを開く</a>`:''}</div>${writable()?`<button class="edb" data-edit="${esc(p.id)}" aria-label="編集">${svgPen}</button>`:''}</div></div></div></li>`;
+  const mvli=p=>{const mode={'徒歩':'walking','車':'driving','タクシー':'driving','電車':'transit','新幹線':'transit','バス':'transit'}[p.move];const el=elapsed(p,t);const ad=arrDay(p);const off=Number(p.endOff)||0;
+    const fz=t.abroad?tzName(p.fromTz||'Asia/Tokyo'):'',tzz=t.abroad?tzName(p.toTz||okTz(t.tz)):'';const dtz=fz&&tzz&&fz!==tzz;
+    if(p.arr){const I=instants(p,t);return`<li class="mvrow"><div class="tm">${esc(p.end||'')}<small class="te">到着</small></div><div class="rail"></div><div><div class="mvc arr">${tbox('','到着',I.tz,ad,p.end,I.b,p.to,t.abroad)}</div></div></li>`}
+    const I=instants(p,t);
+    return`<li class="mvrow">${tmc(p.time,p.end,ad!==p.day?ad:'')}<div><div class="mvc ${p.id===nextId?'next':''}">${p.id===nextId?'<span class="flag">次の予定</span><br>':''}<div class="mvh">${esc(p.move||'移動')}${p.title?` <b>${esc(p.title)}</b>`:''}</div>
+    <div class="vpair">${tbox('dep','出発',I.fz,p.day,p.time,I.a,p.from,t.abroad)}<div class="vmid">${svgDown}<span class="${el.bad?'bad':''}">${esc(el.txt||'')}</span></div>${tbox('','到着',I.tz,ad,p.end,I.b,p.to,t.abroad)}</div>${p.memo?`<div class="s">${esc(p.memo)}</div>`:''}
+    <div class="cf"><div class="acts">${p.from&&p.to&&mode?`<a href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(p.from)}&destination=${encodeURIComponent(p.to)}&travelmode=${mode}" target="_blank" rel="noopener">経路を見る</a>`:''}</div>${writable()?`<button class="edb" data-edit="${esc(p.id)}" aria-label="編集">${svgPen}</button>`:''}</div></div></li>`};
+  const li=list.map(p=>p.ptype==='move'?mvli(p.arr?Object.assign({},p,{time0:plans.find(x=>x.id===p.id).time}):p):spot(p)).join('');
+  return`<section class="sec"><h2>日程</h2>${ds.length?'':'<p class="note">旅行の日付を設定すると、日ごとに予定を並べられます。</p>'}
+  <div>${ds.length?`<nav class="days" aria-label="日付を選ぶ"><div class="drow">${chips}</div>${locChart(t,ds)}</nav>`:''}<div>${list.length?`<ol class="tl">${li}</ol>`:`<p class="note" style="margin-top:0">この日の予定はまだありません。${writable()?'右下の＋から追加できます。':''}</p>`}</div></div></section>`}
+function bookTab(){const bs=S.items.filter(i=>i.kind==='book').sort((a,b)=>String(a.date||'9').localeCompare(String(b.date||'9'))||String(a.time||'').localeCompare(String(b.time||'')));
+  const t=trip()||{};
+  const route=b=>{if(!b.date&&!b.time&&!b.from&&!b.to)return'';const tr=!!TRANS[b.cat],ho=b.cat==='ホテル',o=Number(b.endOff)||0,hasE=!!(b.end||(ho&&o));
+    const L=tr?placeLbl(t,b.from):ho?'チェックイン':'',R=tr?placeLbl(t,b.to):ho?'チェックアウト':'';
+    const mid=ho&&o>0?`${o}泊`:(b.date&&b.time&&b.end?elapsed({day:b.date,time:b.time,end:b.end,endOff:o,fromTz:b.fromTz,toTz:b.toTz},t).txt:'');
+    const nL=Array.isArray(b.legs)&&b.legs.length>1?b.legs.length-1:0;const dl=b.date?esc(md(b.date)):'',dr=b.date?esc(md(addDays(b.date,o))):'',du=(mid&&!/前です/.test(mid)?esc(mid):'')+(nL?`<br>乗継${nL}回`:'');
+    if(!hasE)return`<div class="bkr one">${dl?`<div class="bkd">${dl}</div>`:''}<div class="bkt">${esc(b.time||'--:--')}</div>${L?`<div class="bkp">${esc(L)}</div>`:''}</div>`;
+    return`<div class="bkr"><div class="bkd">${dl}</div><small class="bkdu">${du}</small><div class="bkd bkR">${dr}</div><div class="bkt bkL">${esc(b.time||'--:--')}</div><span class="bka">${svgMove}</span><div class="bkt bkR">${esc(b.end||'--:--')}</div><div class="bkp bkLp">${esc(L)}</div><span></span><div class="bkp bkR">${esc(R)}</div></div>`};
+  setTimeout(()=>cityFill(t,[...new Set(bs.flatMap(b=>TRANS[b.cat]?[b.from,b.to]:[]).filter(Boolean))]),0);
+  const legRows=b=>{const LG=Array.isArray(b.legs)&&b.legs.length>1?b.legs:null;if(LG)return`<div class="lbl">フライト</div>${LG.map((x,i)=>`<div class="bkleg"><b class="bkln">${esc(x.num||`${i+1}便目`)}</b><span class="bkld">${esc(md(x.day)||'')}</span><span class="bklt">${esc(x.time||'--:--')}</span><span class="bklp">${esc(x.from||'')}</span><span></span><span></span><span class="bkla" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M6 14l6 6 6-6"/></svg></span><span></span><span></span><span class="bkld">${esc(x.day?md(addDays(x.day,Number(x.endOff)||0)):'')}</span><span class="bklt">${esc(x.end||'--:--')}</span><span class="bklp">${esc(x.to||'')}</span></div>`).join('')}`;
+    return TRANS[b.cat]&&(b.from||b.to)?`<div class="lbl">出発地 → 到着地</div><div class="s" style="color:var(--ink)">${esc(b.from||'—')} → ${esc(b.to||'—')}</div>`:''};
+  const card=b=>{const op=S.bkOpen===b.id;const det=!!(b.code||b.addr||b.memo);return`<div class="it bkc ${op?'open':''}"><button type="button" class="bkmore" data-bko="${esc(b.id)}" aria-expanded="${op}">詳細<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="bksum" data-bko="${esc(b.id)}" aria-expanded="${op}"><span class="mv">${esc(b.cat||'その他')}</span><span class="h">${b.num?esc(b.num)+' ':''}${esc(b.title||'予約')}</span>${route(b)}</button>
+   ${op?`<div class="bkdet">${legRows(b)}${b.code?`<div class="lbl">予約番号</div><div class="code">${esc(b.code)}</div>`:''}${b.addr?`<div class="lbl">住所・場所</div><div class="s" style="color:var(--ink)">${esc(b.addr)}</div>`:''}${b.memo?`<div class="lbl">メモ</div><div class="s" style="color:var(--ink)">${esc(b.memo)}</div>`:''}${det||TRANS[b.cat]?'':'<p class="hint" style="margin:6px 0 0">予約番号や住所は編集から追加できます。</p>'}
+   ${b.code||b.addr?`<div class="acts" style="margin-top:10px">${b.code?`<button data-copy="${esc(b.code)}">番号をコピー</button>`:''}${b.addr?`<button data-big="${esc(b.addr)}">大きく表示</button><button data-copy="${esc(b.addr)}">住所をコピー</button><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.addr)}" target="_blank" rel="noopener">地図</a>`:''}</div>`:''}</div>`:''}
+   ${writable()?`<div class="cf"><span style="flex:1"></span><button type="button" class="edb" data-edit="${esc(b.id)}" aria-label="編集">${svgPen}</button></div>`:''}</div>`};
+    if(!bs.length)return`<section class="sec"><h2>予約情報 ${add('book','予約')}</h2><p class="note">フライト、ホテル、チケットの予約番号や住所をまとめておくと、受付やタクシーですぐに見せられます。</p></section>`;
+  let vw=S.bkv||'list';if(!['list','day','cat'].includes(vw))vw='list';
+  const VW=[['list','すべて'],['day','日付別'],['cat','種類別']],op=!!S.bkMenu;
+  const seg=`<div class="ddm ${op?'open':''}"><button type="button" class="ddh" data-bkm="1" aria-expanded="${op}" aria-label="表示の切り替え（いまは${VW.find(x=>x[0]===vw)[1]}）"><span>${VW.find(x=>x[0]===vw)[1]}</span><span class="ddi" aria-hidden="true">${op?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg>'}</span></button>${op?VW.filter(x=>x[0]!==vw).map(([k,l])=>`<button type="button" class="ddo" data-bkv="${k}">${l}</button>`).join(''):''}</div>`;
+  let body='';
+  if(vw==='list')body=bs.map(card).join('');
+  else{const ls=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};let opts,sel,key,pick;
+    if(vw==='day'){const ds=days(t);const keys=[...new Set(bs.map(b=>b.date||''))].sort((a,b)=>(a||'9').localeCompare(b||'9'));opts=keys.map(k=>{const i=ds.indexOf(k);return[k||'none',k?md(k):'日付未定',i>=0?`${i+1}日目`:'']});key='shiori-bkd';pick=b=>(b.date||'none')===sel}
+    else{const cats=BOOKCATS.filter(c=>bs.some(b=>(b.cat||'その他')===c));opts=cats.map(c=>[c,c,`${bs.filter(b=>(b.cat||'その他')===c).length}件`]);key='shiori-bkc';pick=b=>(b.cat||'その他')===sel}
+    sel=ls(key);if(!opts.some(o=>o[0]===sel))sel=opts[0][0];
+    const btns=opts.map(([k,l,sub])=>`<button type="button" data-bkf="${esc(k)}" data-bkk="${key}" aria-pressed="${k===sel}">${sub?`<small>${esc(sub)}</small>`:''}${vw==='day'?esc(l):`<span>${esc(l)}</span>`}</button>`).join('');
+    body=(vw==='day'?`<nav class="days bkdays" aria-label="日付で絞り込む"><div class="drow">${btns}</div></nav>`:`<div class="bkf" role="group" aria-label="種類で絞り込む">${btns}</div>`)+bs.filter(pick).map(card).join('')}
+  return`<section class="sec"><h2>予約情報 ${add('book','予約')}</h2><div class="bkhd">${seg}</div>${body}</section>`}
+const bagOf=p=>p.bag==='carry'?'carry':'suit';
+function pkView(){let v=S.pkv;if(!v){try{v=localStorage.getItem('shiori-pkv')}catch(e){}}if(!['suit','carry','morn'].includes(v))v='suit';S.pkv=v;return v}
+const pkSplit=new Set();
+function packTab(t){const all=S.items.filter(i=>i.kind==='pack');if(writable()&&!pkSplit.has(t.id)){pkSplit.add(t.id);const old=all.find(i=>i.title==='下着・靴下');if(old){const n=Object.assign({},old,{title:'下着',at:Date.now()});delete n.id;setItem(t.id,old.id,n);if(!all.some(i=>i.title==='靴下')){const k=Object.assign({},n,{title:'靴下'});setItem(t.id,rid(),k)}}}const vw=pkView();const inV=(p,k)=>k==='morn'?!!p.morning:bagOf(p)===k;
+  const ps=all.filter(p=>inV(p,vw));const done=ps.filter(p=>p.done).length;
+  const seg=`<div class="seg seg3 pkseg" role="group" aria-label="持ち物の表示">${[['suit','スーツケース'],['carry','手荷物'],['morn','当日の朝']].map(([k,l])=>{const c=all.filter(p=>inV(p,k));return`<button type="button" data-pkv="${k}" aria-pressed="${vw===k}">${l}<small>${c.filter(p=>p.done).length} / ${c.length}</small></button>`}).join('')}</div>`;
+  const groups=PACKCATS.map(c=>[c,ps.filter(p=>(PACKCATS.includes(p.cat)?p.cat:'その他')===c).sort((a,b)=>String(a.title).localeCompare(String(b.title),'ja'))]).filter(g=>g[1].length);
+  const tags=p=>(vw==='morn'?`<span class="pktg">${bagOf(p)==='carry'?'手荷物':'スーツケース'}</span>`:'')+(vw!=='morn'&&p.morning?'<span class="pktg am">朝に入れる</span>':'');
+  const card=p=>`<div class="pkc ${p.done?'done':''}"><input type="checkbox" class="pkx" id="pk-${esc(p.id)}" data-tick="${esc(p.id)}" ${p.done?'checked':''} ${writable()?'':'disabled'}><label class="pkb" for="pk-${esc(p.id)}"><span class="pkt">${esc(p.title||'')}</span>${tags(p)}</label>${writable()?`<button type="button" class="edb" data-edit="${esc(p.id)}" aria-label="編集">${svgPen}</button>`:''}</div>`;
+  const vl={suit:'スーツケース',carry:'手荷物',morn:'当日の朝'}[vw];const tpl=writable()?`<div class="acts" style="margin:4px 0 12px"><button data-tpl="${t.abroad?'abr':'dom'}">${t.abroad?'海外':'国内'}の定番（${vl}）を追加</button><button data-tpl="${t.abroad?'dom':'abr'}">${t.abroad?'国内':'海外'}の定番（${vl}）を追加</button></div>`:'';
+  const empty=vw==='morn'?'当日の朝に使ってから入れるもの（歯ブラシ、充電器など）はまだありません。持ち物の編集で「当日の朝に使ってから入れる」をオンにすると、ここに集まります。':vw==='carry'?'機内や車内に持ち込む手荷物はまだありません。':'スーツケースに入れるものはまだありません。';
+  return`<section class="sec"><h2>持ち物 ${add('pack','持ち物')}</h2>${seg}${vw==='morn'&&ps.length?'<p class="hint" style="margin:0 2px 8px">出発の朝、使い終わったら入れてチェックしましょう。</p>':''}${ps.length?`<div><b class="big">${done}</b> / ${ps.length} 準備完了</div><div class="bar"><i style="width:${Math.round(done/ps.length*100)}%"></i></div>`:''}
+  ${groups.map(([c,l])=>`<h3 class="pkh">${esc(c)}</h3>${l.map(card).join('')}`).join('')}
+  ${!ps.length?`<p class="note">${all.length?empty:'チェックリストはみんなで共有されます。定番セットから始めると便利です。'}</p>`:''}${tpl?`<div style="margin-top:16px">${tpl}</div>`:''}</section>`}
+function spendTab(t){const rate=Number(t.rate)>0?Number(t.rate):0;const ex=S.items.filter(i=>i.kind==='spend');
+  const toY=e=>(Number(e.amt)||0)*((e.cur&&e.cur!=='JPY')?(e.cur===t.cur?rate:0):1);const total=ex.reduce((a,e)=>a+toY(e),0);
+  const missing=ex.some(e=>e.cur&&e.cur!=='JPY'&&!(e.cur===t.cur&&rate));
+  const byDay={};ex.forEach(e=>{const k=e.date||'';byDay[k]=(byDay[k]||0)+toY(e)});
+  const list=ex.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.at||0)-(a.at||0)).map(e=>`<button class="it" data-edit="${esc(e.id)}" ${writable()?'':'disabled'}><div style="display:flex;justify-content:space-between;gap:10px"><span class="h">${esc(e.title||'支出')}</span><b style="white-space:nowrap">${e.cur&&e.cur!=='JPY'?esc((Number(e.amt)||0).toLocaleString('ja-JP'))+' '+esc(e.cur):yen(e.amt)}</b></div><div class="s">${esc(md(e.date)||'日付未定')}${e.cur&&e.cur!=='JPY'&&toY(e)?'　≈ '+yen(toY(e)):''}</div></button>`).join('');
+  return`<section class="sec"><h2>支出 ${add('spend','支出')}</h2><div class="tot"><div class="lbl" style="margin:0">合計（円換算）</div><div class="n">${yen(total)}</div>${ex.length?`<div class="s" style="color:var(--mute)">${ex.length}件</div>`:''}</div>
+  ${missing?'<p class="note">外貨の支出があります。旅行の編集で為替レートを入れると円に換算されます。</p>':''}<div style="height:12px"></div>${list||'<p class="note">使ったお金を記録すると、合計が自動で出ます。</p>'}</section>`}
+
+/* ---------- 数字を少し潰して横長に見せる ---------- */
+const NUMRE=/\d[\d:\/.,]*/g,SKIP=new Set(['SCRIPT','STYLE','TEXTAREA','INPUT','SELECT','OPTION','TITLE']);
+function numText(tn){const p=tn.parentNode;if(!p||SKIP.has(p.nodeName)||(p.classList&&(p.classList.contains('nm')||p.classList.contains('sl'))))return;const t=tn.nodeValue;NUMRE.lastIndex=0;if(!NUMRE.test(t))return;NUMRE.lastIndex=0;
+  const fr=document.createDocumentFragment();let last=0,m;while((m=NUMRE.exec(t))){if(m.index>last)fr.appendChild(document.createTextNode(t.slice(last,m.index)));const sp=document.createElement('span');sp.className='nm';m[0].split(/(\/)/).forEach(x=>{if(!x)return;if(x==='/'){const q=document.createElement('span');q.className='sl';q.textContent='/';sp.appendChild(q)}else sp.appendChild(document.createTextNode(x))});fr.appendChild(sp);last=m.index+m[0].length}
+  if(last<t.length)fr.appendChild(document.createTextNode(t.slice(last)));p.replaceChild(fr,tn)}
+function numify(root){if(!root)return;if(root.nodeType===3){numText(root);return}if(root.nodeType!==1||SKIP.has(root.nodeName))return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const list=[];let n;while((n=w.nextNode()))list.push(n);list.forEach(numText)}
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')numText(m.target);else m.addedNodes.forEach(numify)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+numify(document.body);
+
+/* ---------- 滞在先チャート ---------- */
+const AIRC=[[/ヒースロー|ガトウィック|スタンステッド|ルートン|heathrow|gatwick|stansted/i,'ロンドン'],[/成田|羽田|haneda|narita/i,'東京'],[/関西国際|関空|伊丹|itami|kix/i,'大阪'],[/シャルル|ド・?ゴール|オルリー|cdg|orly/i,'パリ'],[/スキポール|schiphol/i,'アムステルダム'],[/仁川|金浦|incheon|gimpo/i,'ソウル'],[/桃園|松山空港|taoyuan/i,'台北'],[/jfk|ケネディ|ラガーディア|ニューアーク/i,'ニューヨーク'],[/中部国際|セントレア/i,'名古屋'],[/新千歳/i,'札幌'],[/那覇空港/i,'那覇'],[/福岡空港/i,'福岡'],[/ザベンテム|zaventem/i,'ブリュッセル']];
+const IATA=[[/成田|narita/i,'NRT'],[/羽田|haneda/i,'HND'],[/関西国際|関空|kansai/i,'KIX'],[/伊丹|itami/i,'ITM'],[/中部国際|セントレア/i,'NGO'],[/新千歳/i,'CTS'],[/福岡空港/i,'FUK'],[/那覇空港/i,'OKA'],[/ヒースロー|heathrow/i,'LHR'],[/ガトウィック|gatwick/i,'LGW'],[/スタンステッド|stansted/i,'STN'],[/ルートン|luton/i,'LTN'],[/シャルル|ド・?ゴール|cdg/i,'CDG'],[/オルリー|orly/i,'ORY'],[/スキポール|schiphol/i,'AMS'],[/フランクフルト.*空港|frankfurt airport/i,'FRA'],[/ミュンヘン.*空港|munich airport/i,'MUC'],[/ブリュッセル.*空港|ザベンテム|zaventem/i,'BRU'],[/仁川|incheon/i,'ICN'],[/金浦|gimpo/i,'GMP'],[/桃園|taoyuan/i,'TPE'],[/松山空港/i,'TSA'],[/香港.*空港/i,'HKG'],[/チャンギ|changi/i,'SIN'],[/スワンナプーム/i,'BKK'],[/ドンムアン/i,'DMK'],[/北京首都/i,'PEK'],[/大興/i,'PKX'],[/浦東/i,'PVG'],[/虹橋空港/i,'SHA'],[/jfk|ケネディ/i,'JFK'],[/ロサンゼルス.*空港|lax/i,'LAX'],[/ドバイ.*空港/i,'DXB'],[/イスタンブール.*空港/i,'IST'],[/ヘルシンキ.*空港/i,'HEL'],[/ローマ.*空港|フィウミチーノ/i,'FCO'],[/バルセロナ.*空港/i,'BCN'],[/マドリード.*空港|バラハス/i,'MAD'],[/チューリッヒ.*空港/i,'ZRH'],[/ウィーン.*空港/i,'VIE']];
+function iataOf(t,n){n=String(n||'');const m=/\(([A-Z]{3})\)|（([A-Z]{3})）|\b([A-Z]{3})\b/.exec(n);if(m)return m[1]||m[2]||m[3];const c=t&&t.iata&&t.iata[n];if(c)return c;for(const[re,x]of IATA)if(re.test(n))return x;return''}
+function placeLbl(t,n){if(!n)return'';const c=iataOf(t,n);return c&&/空港|airport|\b[A-Z]{3}\b|\([A-Z]{3}\)/i.test(n)?`${cityOf(t,n)} (${c})`:n}
+function cityGuess(n){n=String(n||'').trim();for(const[re,c]of AIRC)if(re.test(n))return c;const x=n.replace(/\s*(国際空港|空港|中央駅|駅|港|international airport|airport|station)$/i,'').trim();return x||n}
+function cityOf(t,n){const m=t&&t.cities&&typeof t.cities==='object'?t.cities:{};return m[n]||cityGuess(n)}
+const cityAsk=new Set();
+async function cityFill(t,names){if(!S.sample||!writable())return;const todo=names.filter(n=>n&&!(t.cities&&t.cities[n])&&!cityAsk.has(t.id+'|'+n)&&!AIRC.some(([re])=>re.test(n))&&/空港|駅|港|airport|station/i.test(n));if(!todo.length)return;todo.forEach(n=>cityAsk.add(t.id+'|'+n));
+  try{const res=await S.sample.json(`次の地名（空港・駅など）が属する都市の名前を、日本語の一般的な呼び方（例：ロンドン、パリ、東京）で答えてください。空港なら3レターのIATAコードも付けてください（空港でなければ空文字）。JSONオブジェクトで {"元の地名":{"city":"都市名","code":"NRT"}} の形だけを返してください。\n${JSON.stringify(todo)}`,{modelTier:'quick'});
+    if(!res||typeof res!=='object')return;const add={},cod={};todo.forEach(n=>{let v=res[n];if(typeof v==='string')v={city:v};if(!v||typeof v!=='object')return;if(typeof v.city==='string'&&v.city.trim()&&v.city.length<=30)add[n]=v.city.trim();if(typeof v.code==='string'&&/^[A-Za-z]{3}$/.test(v.code.trim()))cod[n]=v.code.trim().toUpperCase()});if(!Object.keys(add).length&&!Object.keys(cod).length)return;const t2=S.trips.find(x=>x.id===t.id)||t;const u={};if(Object.keys(add).length)u.cities=Object.assign({},t2.cities||{},add);if(Object.keys(cod).length)u.iata=Object.assign({},t2.iata||{},cod);write('t/'+t.id,()=>tripRef(t.id).update(u))}catch(e){}}
+function cityDlg(cur){return new Promise(res=>{let el=$('cdl');if(!el){el=document.createElement('div');el.id='cdl';el.className='cfm';el.setAttribute('role','dialog');el.innerHTML=`<form class="cfmb" id="cdlF"><p class="cfmt">表示する都市名</p><label class="fl" style="margin:10px 0 14px"><span class="k">都市名</span><input id="cdlI" maxlength="30" autocomplete="off"></label><div class="foot"><button type="submit" class="btn">保存</button><button type="button" class="btn ghost" id="cdlNo">キャンセル</button></div></form>`;document.body.appendChild(el)}
+  const I=$('cdlI');I.value=cur||'';el.classList.add('on');const done=v=>{el.classList.remove('on');$('cdlF').onsubmit=null;$('cdlNo').onclick=null;el.onclick=null;res(v)};$('cdlF').onsubmit=e=>{e.preventDefault();done(I.value.trim())};$('cdlNo').onclick=()=>done(null);el.onclick=e=>{if(e.target===el)done(null)};setTimeout(()=>{I.focus();I.select()},30)})}
+async function cityEdit(t,raw){const v=await cityDlg(cityOf(t,raw));if(v==null)return;const m=Object.assign({},t.cities||{});if(v)m[raw]=v;else delete m[raw];write('t/'+t.id,()=>tripRef(t.id).update({cities:m}))}
+function locSegs(t,ds){const N=ds.length;if(!N)return[];const st=stopsOf(t);const mv=S.items.filter(i=>i.kind==='plan'&&i.ptype==='move'&&i.day).sort((a,b)=>(a.day+(a.time||'')).localeCompare(b.day+(b.time||'')));if(!mv.length)return[];
+  const pos=(d,tm)=>{let i=ds.indexOf(d);if(i<0)return d<ds[0]?0:N;const m=/^(\d{2}):(\d{2})$/.exec(tm||'');return i+(m?(+m[1]*60+ +m[2])/1440:0)};
+  const nameOf=m=>m.to||(t.abroad?tzName(okTz(m.toTz||tzOn(t,arrDay(m)))):'');
+  let cur=mv[0].from||(t.abroad?tzName(okTz(mv[0].fromTz||st[0].tz)):(st[0].name||'出発地')),t0=0;const out=[];
+  for(const m of mv){const nm=nameOf(m);if(!nm||nm===cur||cityOf(t,nm)===cityOf(t,cur))continue;const a=pos(m.day,m.time),b=Math.max(a,pos(arrDay(m),m.end||m.time));if(b>t0)out.push({k:'stay',n:cur,a:t0,b});cur=nm;t0=Math.max(t0,b)}
+  if(t0<N)out.push({k:'stay',n:cur,a:t0,b:N});return out}
+function locChart(t,ds){const sg=locSegs(t,ds);if(!sg.length)return'';const names=[...new Set(sg.filter(x=>x.k==='stay').map(x=>cityOf(t,x.n)))];setTimeout(()=>cityFill(t,sg.map(x=>x.n)),0);
+  return`<div class="lch" aria-label="滞在先">${sg.map(x=>x.k==='stay'?`<button type="button" class="lst" data-city="${esc(x.n)}" ${writable()?'':'disabled'} data-a="${x.a}" data-b="${x.b}" style="--h:${names.indexOf(cityOf(t,x.n))%2}" aria-label="${esc(cityOf(t,x.n))}（タップで都市名を編集）"><span>${esc(cityOf(t,x.n))}</span></button>`:`<div class="lmv" data-a="${x.a}" data-b="${x.b}" title="${esc(x.n)}"></div>`).join('')}</div>`}
+function layoutBook(){const fr=document.querySelector('.bkf');if(fr){if(S.bkfX!=null){fr.scrollLeft=S.bkfX;S.bkfX=null}else{const sb=fr.querySelector('[aria-pressed=true]');if(sb&&(sb.offsetLeft+sb.offsetWidth>fr.scrollLeft+fr.clientWidth||sb.offsetLeft<fr.scrollLeft))fr.scrollLeft=sb.offsetLeft-16}}const sec=document.querySelector('.bkc')&&document.querySelector('.bkc').closest('.sec');if(!sec)return;const tw=e=>{const r=document.createRange();r.selectNodeContents(e);return Math.ceil(r.getBoundingClientRect().width)};sec.querySelectorAll('.bkc').forEach(c=>{const f=c.querySelector(':scope>.cf'),tm=c.querySelector('.bkr');if(!f)return;if(tm){const r=tm.getBoundingClientRect(),cr=c.getBoundingClientRect();f.classList.add('abs');f.style.top=(r.bottom-cr.top)+'px'}else{f.classList.remove('abs');f.style.top=''}});const L=[...sec.querySelectorAll('.bkr:not(.one) .bkL')].map(tw),R=[...sec.querySelectorAll('.bkr:not(.one) .bkR')].map(tw);if(!L.length)return;const wl=Math.max(40,...L);const cw=(sec.querySelector('.bkr')||sec).clientWidth||320;const wr=Math.min(Math.max(50,...R),cw-wl-72-24);sec.style.setProperty('--bkwl',wl+'px');sec.style.setProperty('--bkwr',wr+'px');sec.querySelectorAll('.bkr:not(.one)').forEach(g=>{const p=g.querySelector('.bkLp'),d=g.querySelector('.bkdu');if(!p)return;p.style.maxWidth=(wl+12+72+12-8)+'px'})}
+function layoutChart(){const dc=document.querySelector('.days'),lc=dc&&dc.querySelector('.lch');if(!lc)return;const ch=[...dc.querySelectorAll('.drow [data-day]')].filter(b=>b.dataset.day!=='none');if(!ch.length)return;const f0=ch[0].offsetLeft;
+  const L=ch.map(b=>b.offsetLeft-f0),W=ch.map(b=>b.offsetWidth),N=ch.length;const X=v=>{let i=Math.floor(v);if(i>=N)return L[N-1]+W[N-1];if(i<0)return 0;const pitch=i+1<N?L[i+1]-L[i]:W[i];return L[i]+(v-i)*pitch};
+  lc.style.width=(L[N-1]+W[N-1])+'px';lc.querySelectorAll('[data-a]').forEach(e=>{const a=X(+e.dataset.a),b=X(+e.dataset.b);e.style.left=a+'px';e.style.width=Math.max(e.classList.contains('lmv')?6:8,b-a-(e.classList.contains('lst')?2:0))+'px'})}
+
+/* ---------- theme ---------- */
+const ORIG_THEME=document.documentElement.getAttribute('data-theme');
+function themePref(){try{return localStorage.getItem('shiori-theme')||'auto'}catch(e){return'auto'}}
+function applyTheme(){const p=themePref(),el=document.documentElement;if(p==='light'||p==='dark')el.setAttribute('data-theme',p);else if(ORIG_THEME)el.setAttribute('data-theme',ORIG_THEME);else el.removeAttribute('data-theme')}
+function sortedTrips(){const def=(a,b)=>{const pa=status(a).k==='past',pb=status(b).k==='past';return(pa-pb)||String(a.start||'9').localeCompare(String(b.start||'9'))*(pa?-1:1)};return S.trips.slice().sort((a,b)=>{const oa=typeof a.order==='number'?a.order:1e9,ob=typeof b.order==='number'?b.order:1e9;return oa-ob||def(a,b)})}
+function moveTrip(id,dir){const L=sortedTrips(),i=L.findIndex(x=>x.id===id),j=i+dir;if(i<0||j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];L.forEach((t,k)=>{if(t.order!==k){t.order=k;write('t/'+t.id,()=>tripRef(t.id).update({order:k}))}});render();openTheme()}
+async function delTrip(id,btn){const tr=S.trips.find(x=>x.id===id);if(!await confirmDlg(`本当に「${(tr&&(tr.title||tr.dest))||'この旅行'}」を削除していいですか？`,'予定・予約・持ち物・支出もすべて消えます。元に戻せません。'))return;S.trips=S.trips.filter(x=>x.id!==id);openTheme();render();
+  try{const qs=await S.db.collection('trips/'+id+'/items').get();for(const d of qs.docs)await write('i/'+d.id,()=>itemRef(id,d.id).delete())}catch(e){}
+  await write('t/'+id,()=>tripRef(id).delete());toast('「'+((tr&&tr.title)||'旅行')+'」を削除しました')}
+function openTheme(){const p=themePref(),t=S.view==='trip'?trip():null;editing={kind:'settings',id:null};$('sheet').classList.remove('fixh');$('sheet').innerHTML=`<div><h3 class="sh3">${t?'メニュー':'設定'}</h3>${t&&writable()?`<button type="button" class="mrow" data-a="edit-trip"><span>旅行を編集</span><span aria-hidden="true">›</span></button>`:''}${!t&&S.trips.length?`<div class="dlab" style="margin-top:0">旅行の並び順と削除</div><div class="tlist">${sortedTrips().map((x,i,a)=>`<div class="trow"><span class="tdot" style="background:${okColor(x.color)}"></span><span class="tnm">${esc(x.title||x.dest||'旅行')}<small>${esc(md(x.start))}${x.end&&x.end!==x.start?' 〜 '+esc(md(x.end)):''}</small></span><button type="button" class="tbn" data-mv="${esc(x.id)}" data-dir="-1" aria-label="上へ" ${i===0?'disabled':''}>↑</button><button type="button" class="tbn" data-mv="${esc(x.id)}" data-dir="1" aria-label="下へ" ${i===a.length-1?'disabled':''}>↓</button>${writable()?`<button type="button" class="tdel" data-del="${esc(x.id)}">削除</button>`:''}</div>`).join('')}</div>`:''}${t?'':`<div class="dlab" style="margin-top:14px">画面の明るさ</div><div class="seg seg3" role="group" aria-label="画面の明るさ">${[['light','ライト'],['dark','ダーク'],['auto','自動']].map(([k,l])=>`<button type="button" data-th="${k}" aria-pressed="${p===k}">${l}</button>`).join('')}</div><p class="hint" style="margin:0 0 12px">「自動」はスマホの設定に合わせます。</p>`}<button type="button" class="btn wide ghost" data-a="close">閉じる</button></div>`;$('scrim').classList.add('on')}
+applyTheme();
+
+/* ---------- quick add (文字で追加) ---------- */
+function qaDesc(x){return`${esc(md(x.day)||'日付未定')} ${esc(x.time||'')}${x.end?` 〜 ${x.endDay&&x.endDay!==x.day?esc(md(x.endDay))+' ':''}${esc(x.end)}`:''}`}
+function qaName(x){return x.ptype==='move'||x.type==='move'?`${esc(x.from||'？')} → ${esc(x.to||'？')}${x.title?' '+esc(x.title):''}`:esc(x.title||'予定')}
+function qaInner(){const q=S.qa;
+  const row=(x,i)=>{if(x.op==='del'){const o=S.items.find(it=>it.id===x.id);return`<div class="qai del"><div><b>削除</b>　${o?qaDesc(Object.assign({},o,{endDay:o.endOff?arrDay(o):''})):''}</div><div class="h">${o?qaName(o):''}</div><button type="button" class="qax" data-qx="${i}" aria-label="この項目を外す">×</button></div>`}
+    if(x.op==='upd'){const o=S.items.find(it=>it.id===x.id)||{};const n=x.next;return`<div class="qai upd ${n.ptype==='move'?'mv':''}"><div><b>変更</b>　${qaName(o)}</div><div class="s">${qaDesc(Object.assign({},o,{endDay:o.endOff?arrDay(o):''}))}</div><div class="h">→ ${qaDesc(Object.assign({},n,{endDay:n.endOff?arrDay(n):''}))}　${qaName(n)}</div><button type="button" class="qax" data-qx="${i}" aria-label="この項目を外す">×</button></div>`}
+    if(x.op==='bupd'){const o=S.items.find(it=>it.id===x.id)||{};const n=x.next;const ch=['num','code','time','end','date','from','to','addr','memo'].filter(k=>(o[k]||'')!==(n[k]||'')).map(k=>({num:'便名',code:'予約番号',time:'時刻',end:'終了時刻',date:'日付',from:'出発地',to:'到着地',addr:'住所',memo:'メモ'})[k]);return`<div class="qai upd bk"><div><b>予約に追記</b>　${esc(ch.join('・'))}</div><div class="h">${n.num?esc(n.num)+' ':''}${esc(n.title||'')}</div><button type="button" class="qax" data-qx="${i}" aria-label="この項目を外す">×</button></div>`}
+    if(x.op==='book'){const d=x.data;return`<div class="qai bk"><div><b>予約・${esc(d.cat)}</b>　${esc(md(d.date)||'日付未定')} ${esc(d.time||'')}${d.end?' 〜 '+(d.endOff?esc(md(addDays(d.date,d.endOff)))+' ':'')+esc(d.end):''}</div><div class="h">${d.num?esc(d.num)+' ':''}${esc(d.title)}</div>${d.from||d.to?`<div class="s">${esc(d.from)} → ${esc(d.to)}${d.legs.length>1?`（乗継${d.legs.length-1}回）`:''}</div>`:''}${d.code?`<div class="s">予約番号 ${esc(d.code)}</div>`:''}<button type="button" class="qax" data-qx="${i}" aria-label="この項目を外す">×</button></div>`}
+    return`<div class="qai ${x.type==='move'?'mv':''}"><div><b>追加・${x.type==='move'?esc(x.move||'移動'):'予定'}</b>　${qaDesc(x)}</div><div class="h">${qaName(x)}</div>${x.place?`<div class="s">${esc(x.place)}</div>`:''}<button type="button" class="qax" data-qx="${i}" aria-label="この項目を外す">×</button></div>`};
+  const pv=q.items&&q.items.length?`<div class="qapv"><div class="lbl" style="margin:0 0 6px">この内容で反映します</div>${q.items.map(row).join('')}
+    <div class="foot"><button type="button" class="btn ghost" data-qa="back">書き直す</button><button type="button" class="btn" data-qa="ok">反映する</button></div></div>`:'';
+  const ims=q.imgs||[];const ph=(ims.length?`<div class="qaphs">${ims.map((x,k)=>`<div class="qaph"><img src="${x.url}" alt="読み取る写真${k+1}"><button type="button" class="qax" data-qa="noimg" data-k="${k}" aria-label="この写真を外す">×</button></div>`).join('')}${ims.length<6?`<label class="qaph qaadd" aria-label="写真を追加">+<input type="file" id="qaFile" accept="image/*" multiple hidden ${q.busy?'disabled':''}></label>`:''}</div>`:`<label class="btn ghost wide qapick" ${q.busy?'aria-disabled="true"':''}>${svgCam}<span>写真から読み取る（複数枚OK）</span><input type="file" id="qaFile" accept="image/*" multiple hidden ${q.busy?'disabled':''}></label>`);
+  return pv||ph+`<label class="fl fla"><span class="k">${ims.length?'補足があれば（任意）':'予定や移動を文章で（追加・変更・削除）'}</span><textarea id="qaIn" maxlength="600" placeholder="例：3日目15時サッカー観戦。博物館を10時に変更。2日目のランチを削除" ${q.busy?'disabled':''}>${esc(q.text)}</textarea>${S.dict?`<button type="button" class="mic ${S.dictOn?'on':''}" id="micB" data-qa="mic" aria-pressed="${!!S.dictOn}" aria-label="音声入力">${svgMic}</button>`:''}</label><p class="hint" id="qaPart" style="margin:6px 0 0;min-height:1em"></p>${S.dict?'':'<p class="hint" style="margin:4px 0 0">音声で入れるときは、キーボードのマイクボタンを使ってください。</p>'}${q.msg?`<p class="hint" style="margin:8px 0 0">${esc(q.msg)}</p>`:''}
+    <div class="foot" style="margin-top:12px"><button type="button" class="btn ghost" data-a="close">キャンセル</button><button type="button" class="btn" data-qa="run" ${q.busy?'disabled':''}>${q.busy?'読み取り中…':'読み取る'}</button></div>`}
+function qaClearImg(k){const q=S.qa;const a=q.imgs||[];const rm=k==null?a.splice(0):a.splice(k,1);rm.forEach(x=>{try{URL.revokeObjectURL(x.url)}catch(e){}});q.imgs=a}
+async function shrinkQa(file){const u=URL.createObjectURL(file);try{const im=new Image();await new Promise((ok,ng)=>{im.onload=ok;im.onerror=ng;im.src=u});const W=im.naturalWidth,H=im.naturalHeight,k=Math.min(1,1800/Math.max(W,H));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85))}finally{URL.revokeObjectURL(u)}}
+document.addEventListener('change',async e=>{if(!e.target||e.target.id!=='qaFile')return;const fs=[...(e.target.files||[])];if(!fs.length)return;const q=S.qa;q.imgs=q.imgs||[];let bad=0;for(const fl of fs){if(q.imgs.length>=6)break;try{const b=await shrinkQa(fl);if(!b)throw 0;q.imgs.push({blob:b,url:URL.createObjectURL(b)})}catch(err){bad++}}q.items=null;q.msg=bad?'読み込めない写真がありました。':'';qaRefresh()});
+function qaRefresh(){const b=$('qaBox');if(b)b.innerHTML=qaInner()}
+async function qaRun(){if(S.dict&&S.dictOn){try{await S.dict.stop()}catch(e){}}const t=trip(),q=S.qa;const text=q.text.trim();const IM=(q.imgs||[]).map(x=>x.blob);if(!t||(!text&&!IM.length)||q.busy||!S.sample)return;
+  const ds=days(t);const st=stopsOf(t);
+  const cur=S.items.filter(i=>i.kind==='plan').slice(0,80).map(i=>JSON.stringify({id:i.id,type:i.ptype==='move'?'move':'spot',day:i.day||'',time:i.time||'',end:i.end||'',endDay:i.end&&i.endOff?arrDay(i):'',title:i.title||'',place:i.place||'',move:i.ptype==='move'?i.move||'':'',from:i.from||'',to:i.to||''})).join('\n');
+  const curB=S.items.filter(i=>i.kind==='book').slice(0,40).map(i=>JSON.stringify({id:i.id,cat:i.cat,title:i.title,num:i.num||'',date:i.date||'',time:i.time||'',code:i.code||''})).join('\n');
+  const prompt=`あなたは旅行のしおりアプリの入力アシスタントです。ユーザーの${IM.length?`添付した写真${IM.length}枚(予約確認メール・eチケット・旅程表・スクリーンショットなど)と`:''}文章を読み、日程と予約に対する操作(追加・変更・削除)を JSON だけで返してください。説明文は書かないでください。
+
+旅行の情報:
+- タイトル: ${t.title||''}
+- 期間: ${t.start||'未定'} 〜 ${t.end||'未定'}
+- 日程: ${ds.map((d,i)=>`${i+1}日目=${d}(${WD[pd(d).getUTCDay()]})`).join(', ')||'未定'}
+- ${t.abroad?'海外旅行':'国内旅行'}。出発地と行き先: ${st.map(x=>x.name).join(' / ')}
+${t.abroad?'- 時間帯の候補(IANA名=国): '+TZS.map(z=>z[0]+'='+z[1]).join(', '):''}
+
+今の日程(1行に1件):
+${cur||'(まだありません)'}
+
+返す形:
+{"ops":[ 操作, ... ]}
+操作は次のどれか:
+- 追加: {"op":"add","type":"spot" または "move","day":"YYYY-MM-DD","time":"HH:MM" または "","end":"HH:MM" または "","endDay":"YYYY-MM-DD" または "","title":"","place":"","move":"","from":"","to":"","fromTz":"","toTz":"","memo":""}
+- 変更: {"op":"update","id":"今の日程のid","changes":{ 変える項目だけ。項目名は追加と同じ }}
+- 削除: {"op":"delete","id":"今の日程のid"}
+- 予約の追加: {"op":"book","cat":"${BOOKCATS.join('|')} のどれか","title":"航空会社名・ホテル名・店名など","num":"便名・列車名(なければ空)","date":"YYYY-MM-DD","time":"HH:MM","end":"HH:MM","endDay":"YYYY-MM-DD","from":"出発地(空港名・駅名)","to":"到着地","fromTz":"","toTz":"","code":"予約番号・確認番号","addr":"住所","memo":"","legs":[ 乗り継ぎがある航空券だけ、1便ずつ {"num":"","from":"","to":"","day":"YYYY-MM-DD","time":"HH:MM","end":"HH:MM","endDay":"YYYY-MM-DD","fromTz":"","toTz":""} ]}
+
+今ある予約(1行に1件):
+${curB||'(まだありません)'}
+
+ルール:
+${q.mode==='book'?'- 【重要】ユーザーは「予約」として登録しようとしています。内容はすべて op "book"(今ある予約と同じなら "bookupdate")にし、"add" "update" "delete" は使わないこと。日程に同じ予定があっても、予約として "book" を作ること。\n':''}- 写真が複数あるときは全部を見比べ、同じ予約・同じ予定が複数の写真に写っていれば1件にまとめ、それぞれの写真の情報を合わせる。
+- 今ある日程や予約と同じものは新しく作らない。足りない情報(時刻・予約番号・住所など)が写真にあれば、日程は "update"、予約は {"op":"bookupdate","id":"今ある予約のid","changes":{ 予約の追加と同じ項目のうち補う項目だけ }} にする。
+- 予約確認メール・eチケット・ホテルやレストランの予約画面など「予約」の内容は op "book" にする(日程への反映はアプリが自動で行うので、同じ内容の op "add" は作らない)。今ある予約と同じもの(同じ便名・日付など)は作らない。往復の航空券は行きと帰りで別々の "book" にする。乗り継ぎがあれば legs に1便ずつ入れ、date/time は最初の便の出発、end/endDay は最後の便の到着にする。ホテルは time=チェックイン、end=チェックアウト時刻、endDay=チェックアウト日。
+- 「変更」「ずらす」「〜にする」「やめる」「消す」などは、今の日程から当てはまる1件を id で選ぶ。当てはまるものがなければ操作を作らない。
+- 時刻だけずらす変更で、終わりの時刻がある場合は、同じ長さになるよう end も一緒にずらす。
+- 飛行機・電車・新幹線・バス・車・タクシー・船・徒歩などで「AからBへ」行くものは type "move"。move には ${MOVES.filter(Boolean).join('・')} のどれかを入れる。from と to は文章の地名をそのまま入れる。
+- それ以外(観光・食事・観戦など)は type "spot"。title は短い名前、place は地図で探せる場所名(分かれば)。
+- 「3日目」は日程の3日目の日付。年が書かれていない日付は旅行期間の年にする。時刻は24時間表記(「15時」は "15:00")。
+- 終わりの時刻が始まりと別の日なら endDay にその日付を入れる。
+- ${t.abroad?'move の fromTz と toTz は、出発地・到着地がある国の時間帯を候補のIANA名から選ぶ。時刻はそれぞれ現地時刻として扱う。':'fromTz と toTz は "Asia/Tokyo"。'}
+
+文章:
+${text.slice(0,600)||'(なし。写真から読み取ってください)'}`;
+  q.busy=true;q.msg='';q.items=null;qaRefresh();
+  try{let opts={modelTier:IM.length?'default':'quick'};if(IM.length){const lim=S.sample.limits?await S.sample.limits().catch(()=>null):null;if(lim&&!lim.images){q.msg='この環境では写真の読み取りが使えません。文章で入力してください。';return}const mx=lim&&typeof lim.images==='number'?lim.images:(lim&&typeof lim.maxImages==='number'?lim.maxImages:6);opts.images=IM.slice(0,Math.max(1,mx))}const res=await S.sample.json(prompt,opts);const raw=Array.isArray(res)?res.map(x=>Object.assign({op:'add'},x)):(res&&Array.isArray(res.ops)?res.ops:(res&&Array.isArray(res.items)?res.items.map(x=>Object.assign({op:'add'},x)):[]));
+    const sd=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';const stt=v=>{v=String(v||'');const m=/^(\d{1,2}):(\d{2})$/.exec(v);return m&&+m[1]<24&&+m[2]<60?m[1].padStart(2,'0')+':'+m[2]:''};const str=(v,n)=>String(v==null?'':v).slice(0,n);
+    const off=(a,b,lo,hi)=>{if(!a||!b)return 0;const n=Math.round((pd(b)-pd(a))/864e5);return Math.max(lo,Math.min(hi,n))};
+    const out=[];let dup=0;
+    for(let x of raw.filter(x=>x&&typeof x==='object').slice(0,30)){
+      if(q.mode==='book'){if(x.op==='update'||x.op==='delete')continue;if(!x.op||x.op==='add'){const mv=x.type==='move';const c=mv?({'飛行機':'航空券','電車':'鉄道','新幹線':'鉄道','バス':'バス','車':'レンタカー'}[x.move]||'その他'):'その他';x={op:'book',cat:c,title:x.title||x.place||'',num:mv?x.title:'',date:x.day,time:x.time,end:x.end,endDay:x.endDay,from:x.from,to:x.to,fromTz:x.fromTz,toTz:x.toTz,addr:mv?'':(x.place||''),memo:x.memo}}}
+      if(x.op==='delete'){if(S.items.some(i=>i.id===x.id&&i.kind==='plan')&&!out.some(o=>o.id===x.id))out.push({op:'del',id:String(x.id)});continue}
+      if(x.op==='update'){const o=S.items.find(i=>i.id===x.id&&i.kind==='plan');if(!o||!x.changes||typeof x.changes!=='object')continue;const c=x.changes,n=Object.assign({},o);
+        if('day' in c&&sd(c.day))n.day=sd(c.day);if('time' in c)n.time=stt(c.time);if('end' in c)n.end=stt(c.end);if('title' in c)n.title=str(c.title,80);if('memo' in c)n.memo=str(c.memo,300);
+        if(n.ptype==='move'){if('from' in c)n.from=str(c.from,60);if('to' in c)n.to=str(c.to,60);if('move' in c&&MOVES.includes(c.move)&&c.move)n.move=c.move;if('fromTz' in c)n.fromTz=okTz(c.fromTz);if('toTz' in c)n.toTz=okTz(c.toTz)}else if('place' in c)n.place=str(c.place,120);
+        if('endDay' in c||'day' in c||'end' in c){const ed=sd(c.endDay)||('endDay' in c?n.day:(o.endOff?addDays(n.day,Number(o.endOff)||0):n.day));n.endOff=n.end?off(n.day,ed,n.ptype==='move'?-1:0,n.ptype==='move'?2:1):0}
+        delete n.id;n.at=Date.now();out.push({op:'upd',id:o.id,next:n});continue}
+      if(x.op==='book'){const cat=BOOKCATS.includes(x.cat)?x.cat:'その他';const lg=(Array.isArray(x.legs)?x.legs:[]).filter(l=>l&&typeof l==='object').slice(0,6).map(l=>({num:str(l.num,40),from:str(l.from,60),to:str(l.to,60),day:sd(l.day),time:stt(l.time),end:stt(l.end),endOff:stt(l.end)?off(sd(l.day),sd(l.endDay)||sd(l.day),-1,3):0,fromTz:okTz(l.fromTz),toTz:okTz(l.toTz)}));
+        const d={cat,title:str(x.title,80)||cat,num:str(x.num,40),date:sd(x.date),time:stt(x.time),end:stt(x.end),endOff:0,from:TRANS[cat]?str(x.from,60):'',to:TRANS[cat]?str(x.to,60):'',fromTz:okTz(x.fromTz),toTz:okTz(x.toTz),code:str(x.code,60),addr:str(x.addr,300),memo:str(x.memo,300),legs:cat==='航空券'&&lg.length>1?lg:[]};
+        if(d.legs.length){const a=d.legs[0],z=d.legs[d.legs.length-1];d.date=d.date||a.day;d.time=d.time||a.time;d.from=d.from||a.from;d.to=d.to||z.to;d.end=z.end||d.end;d.fromTz=a.fromTz;d.toTz=z.toTz;if(!d.num)d.num=d.legs.map(l=>l.num).filter(Boolean).join(' / ');const za=z.day?addDays(z.day,z.endOff):'';d.endOff=d.end&&d.date&&za?off(d.date,za,-1,14):0}else d.endOff=d.end?off(d.date,sd(x.endDay)||d.date,-1,14):0;
+        if(!t.abroad){d.fromTz='Asia/Tokyo';d.toTz='Asia/Tokyo';d.legs.forEach(l=>{l.fromTz='Asia/Tokyo';l.toTz='Asia/Tokyo'})}
+        const NN=v=>String(v||'').replace(/[\s　]/g,'').toLowerCase();const same=(a,b)=>a.cat===b.cat&&!!a.date&&a.date===b.date&&((a.num&&b.num&&NN(a.num)===NN(b.num))||(a.code&&b.code&&NN(a.code)===NN(b.code))||(NN(a.title)&&NN(a.title)===NN(b.title)&&(a.time||'')===(b.time||'')));
+        const fill=(a,b)=>{let ch=false;for(const k in b){const e=v=>v==null||v===''||(Array.isArray(v)&&!v.length);if(e(a[k])&&!e(b[k])){a[k]=b[k];ch=true}}return ch};
+        const ex=S.items.find(i=>i.kind==='book'&&same(i,d));if(ex){const u=out.find(o=>o.op==='bupd'&&o.id===ex.id);if(u)fill(u.next,d);else{const nx=Object.assign({},ex);if(fill(nx,d)){delete nx.id;out.push({op:'bupd',id:ex.id,next:nx})}else dup++}continue}
+        const pr=out.find(o=>o.op==='book'&&same(o.data,d));if(pr){fill(pr.data,d);continue}
+        out.push({op:'book',data:d});continue}
+      if(x.op==='bookupdate'){const ex=S.items.find(i=>i.id===x.id&&i.kind==='book');const c=x.changes;if(!ex||!c||typeof c!=='object')continue;const nx=Object.assign({},ex);let ch=false;const setS=(k,v)=>{if(v&&!nx[k]){nx[k]=v;ch=true}};setS('num',str(c.num,40));setS('code',str(c.code,60));setS('addr',str(c.addr,300));setS('memo',str(c.memo,300));setS('time',stt(c.time));setS('end',stt(c.end));setS('date',sd(c.date));if(TRANS[nx.cat]){setS('from',str(c.from,60));setS('to',str(c.to,60))}
+        if(ch){delete nx.id;const u=out.find(o=>o.op==='bupd'&&o.id===ex.id);if(u)Object.assign(u.next,nx);else out.push({op:'bupd',id:ex.id,next:nx})}continue}
+      if(out.some(o=>o.op==='add'&&o.day===sd(x.day)&&o.time===stt(x.time)&&String(o.title||'').replace(/\s/g,'')===String(x.title||'').replace(/\s/g,'')&&(o.type==='move')===(x.type==='move')))continue;
+      out.push({op:'add',type:x.type==='move'?'move':'spot',day:sd(x.day),time:stt(x.time),end:stt(x.end),endDay:sd(x.endDay),title:str(x.title,80),place:str(x.place,120),move:MOVES.includes(x.move)&&x.move?x.move:(x.type==='move'?'電車':''),from:str(x.from,60),to:str(x.to,60),fromTz:okTz(x.fromTz),toTz:okTz(x.toTz),memo:str(x.memo,300)})}
+    q.items=out;if(!out.length&&dup)q.msg='写真の予約はすべて登録済みでした。';else if(!out.length)q.msg='読み取れる追加・変更・削除がありませんでした。日付や時刻、予定の名前を入れて書いてみてください。'}
+  catch(e){const c=e&&e.code;if(c==='not_granted'||c==='sampling_disabled'||c==='not_declared'||c==='capability_disabled'||c==='capability_removed'){S.sample=null}
+    q.msg=c==='rate_limited'?'混み合っています。少し待ってからもう一度お試しください。':c==='invalid_json'||c==='empty_completion'?'うまく読み取れませんでした。書き方を変えてもう一度お試しください。':c==='cancelled'?'':c==='not_granted'?'Claudeの利用が許可されなかったため、文字入力は使えません。':'読み取りに失敗しました。もう一度お試しください。'}
+  finally{q.busy=false;qaRefresh()}}
+function qaCommit(){const t=trip(),q=S.qa;if(!t||!q.items)return;const off=(a,b,lo,hi)=>{if(!a||!b)return 0;const n=Math.round((pd(b)-pd(a))/864e5);return Math.max(lo,Math.min(hi,n))};let na=0,nu=0,nd=0,first='';
+  let nb=0;q.items.forEach(x=>{if(x.op==='bupd'){const data=x.next;const res=bookPlan(t,x.id,data);if(res.id)data.plan=res.id;if(res.ids)data.plans=res.ids;data.at=Date.now();setItem(t.id,x.id,data);nu++;return}if(x.op==='book'){const bid=rid();const data=Object.assign({kind:'book',plan:'',plans:[]},x.data);const res=bookPlan(t,bid,data);if(res.id)data.plan=res.id;if(res.ids)data.plans=res.ids;data.at=Date.now();setItem(t.id,bid,data);nb++;if(!first&&data.date)first=data.date;return}
+    if(x.op==='del'){write('i/'+x.id,()=>itemRef(t.id,x.id).delete());nd++;return}
+    if(x.op==='upd'){setItem(t.id,x.id,x.next);nu++;if(!first)first=x.next.day;return}
+    const base={kind:'plan',day:x.day,time:x.time,end:x.end,title:x.title,memo:x.memo,at:Date.now()};
+    const data=x.type==='move'?Object.assign(base,{ptype:'move',move:x.move||'電車',from:x.from,to:x.to,endOff:x.end?off(x.day,x.endDay,-1,2):0,fromTz:t.abroad?x.fromTz:'Asia/Tokyo',toTz:t.abroad?x.toTz:'Asia/Tokyo'}):Object.assign(base,{ptype:'spot',place:x.place,move:'',endOff:x.end?off(x.day,x.endDay,0,1):0});
+    setItem(t.id,rid(),data);na++;if(!first)first=x.day});
+  if(first)S.day=first;qaClearImg();S.qa={text:'',busy:false,items:null,msg:''};closeSheet();toast([nb?`予約${nb}件追加`:'',na?`${na}件追加`:'',nu?`${nu}件変更`:'',nd?`${nd}件削除`:''].filter(Boolean).join('・')+'しました');render()}
+
+/* ---------- sheets ---------- */
+const opt=(arr,v)=>arr.map(o=>{const[val,l]=Array.isArray(o)?o:[o,o||'なし'];return`<option value="${esc(val)}" ${val===v?'selected':''}>${esc(l)}</option>`}).join('');
+const inp=(n,l,v,type='text',extra='')=>`<label class="f"><span>${l}</span><input name="${n}" type="${type}" value="${esc(v??'')}" ${extra}></label>`;
+const sel=(n,l,arr,v)=>`<label class="f"><span>${l}</span><select name="${n}">${opt(arr,v)}</select></label>`;
+const ta=(n,l,v,ph='')=>`<label class="f"><span>${l}</span><textarea name="${n}" placeholder="${esc(ph)}">${esc(v??'')}</textarea></label>`;
+let editing=null;
+const offL=o=>o===-1?'前日':o===0?'同じ日':o===1?'翌日':o+'日後';
+const TRANS={'航空券':'飛行機','鉄道':'電車','バス':'バス','レンタカー':'車'};
+const NAMEL={'航空券':['航空会社','例：日本航空'],'鉄道':['鉄道会社・路線','例：ユーロスター'],'バス':['バス会社','例：ナショナル・エクスプレス'],'レンタカー':['レンタカー会社','例：ハーツ'],'ホテル':['ホテル名','例：○○ホテル'],'ツアー・チケット':['名前','例：大英博物館ツアー'],'レストラン':['店名','例：○○レストラン'],'その他':['名前','例：Wi-Fiレンタル']};const NUML={'航空券':['便名','例：JL41'],'鉄道':['列車名・便名','例：9O 9014'],'バス':['便名','例：025']};
+const dDiff=(a,b)=>{const x=pd(a),y=pd(b);return x&&y?Math.round((y-x)/864e5):0};
+function readF(f){const g=n=>{const e=f.elements[n];return e?String(e.value).trim():''};const F={from:g('from'),to:g('to'),num:g('num'),day:g('day'),time:g('time'),end:g('end'),endOff:Number(g('endOff'))||0,fromTz:g('fromTz'),toTz:g('toTz'),T:[]};
+  for(let k=1;f.elements[`T${k}_day`];k++){const p=`T${k}_`;F.T.push({place:g(p+'place'),num:g(p+'num'),day:g(p+'day'),time:g(p+'time'),end:g(p+'end'),endOff:Number(g(p+'endOff'))||0,fromTz:g(p+'fromTz'),toTz:g(p+'toTz')})}return F}
+function F2legs(F){const P=[F.from,...F.T.map(x=>x.place),F.to],n=F.T.length,L=[];for(let i=0;i<=n;i++){const T0=F.T[i-1],T1=F.T[i];const dep=i===0?{day:F.day,time:F.time,tz:F.fromTz}:{day:T0.day?addDays(T0.day,T0.endOff):'',time:T0.end,tz:T0.toTz};const arr=i===n?{day:F.day?addDays(F.day,F.endOff):'',time:F.end,tz:F.toTz}:{day:T1.day,time:T1.time,tz:T1.fromTz};
+  L.push({from:P[i],to:P[i+1],num:i===0?F.num:T0.num,day:dep.day,time:dep.time,end:arr.time,endOff:dep.day&&arr.day&&arr.time?dDiff(dep.day,arr.day):0,fromTz:dep.tz,toTz:arr.tz})}return L}
+function legs2F(v){const L=v.legs,a=L[0],z=L[L.length-1];const ad=x=>x.day?addDays(x.day,Number(x.endOff)||0):'';return{from:a.from,to:z.to,num:a.num,day:a.day,time:a.time,fromTz:a.fromTz,toTz:z.toTz,end:z.end,endOff:a.day&&ad(z)?dDiff(a.day,ad(z)):0,T:L.slice(1).map((x,k)=>{const p=L[k],da=ad(p);return{place:x.from||p.to,num:x.num,day:da,time:p.end,end:x.time,endOff:da&&x.day?dDiff(da,x.day):0,fromTz:p.toTz,toTz:x.fromTz}})}}
+function bookDraft(f){const g=n=>{const e=f.elements[n];return e?String(e.value).trim():''};const old=editing&&editing.id?S.items.find(x=>x.id===editing.id):null;const F=readF(f);
+  return{id:editing&&editing.id||undefined,cat:g('cat'),title:g('title'),code:g('code'),addr:g('addr'),memo:g('memo'),plan:old&&old.plan||'',plans:old&&old.plans||[],_F:F,date:F.day,time:F.time,end:F.end,endOff:F.endOff,from:F.from,to:F.to,num:F.num,fromTz:F.fromTz,toTz:F.toTz,_draft:1}}
+const bkLab=c=>TRANS[c]?['出発','到着']:c==='ホテル'?['チェックイン','チェックアウト']:['開始','終了'];
+const orphanDone=new Set();
+function orphanFix(tid){if(orphanDone.has(tid)||!writable())return;const books=new Set(S.items.filter(x=>x.kind==='book').map(x=>x.id));const P=S.items.filter(x=>x.kind==='plan');const N=v=>String(v||'').replace(/[\s　]/g,'').toLowerCase();let n=0;
+  P.filter(p=>p.book&&!books.has(p.book)).forEach(p=>{const twin=P.find(q=>q!==p&&q.book&&books.has(q.book)&&q.ptype===p.ptype&&q.day===p.day&&(q.time||'')===(p.time||'')&&(p.ptype==='move'?(N(q.from)&&N(q.from)===N(p.from))||(N(q.to)&&N(q.to)===N(p.to)):N(q.title)===N(p.title)));
+    if(twin){write('i/'+p.id,()=>itemRef(tid,p.id).delete());n++}else{const x=Object.assign({},p);delete x.book;delete x.leg;delete x.id;setItem(tid,p.id,x)}});
+  orphanDone.add(tid);if(n)toast(`重なっていた予定を${n}件まとめました`)}
+function bookPlan(t,bid,b){if(Array.isArray(b.legs)&&b.legs.length>1){const ids=[];let msg='';b.legs.forEach((x,li)=>{const r=bookPlan1(t,bid,{cat:b.cat,title:b.title,num:x.num,date:x.day,time:x.time,end:x.end,endOff:x.endOff,fromTz:x.fromTz,toTz:x.toTz,from:x.from,to:x.to,plan:(b.plans||[])[li]||(li===0?b.plan:'')},li);if(r.id)ids.push(r.id);if(r.msg&&!msg)msg=r.msg});return{id:ids[0],ids,msg}}return bookPlan1(t,bid,b,0)}
+function bookPlan1(t,bid,b,li){if(!b.date)return{};const mv=TRANS[b.cat];const plans=S.items.filter(i=>i.kind==='plan');const N=x=>String(x||'').replace(/[\s　]/g,'').toLowerCase();
+  let p=(b.plan&&plans.find(i=>i.id===b.plan))||plans.find(i=>i.book===bid&&(Number(i.leg)||0)===li);const linked=!!p;
+  if(!p){const ks=[N(b.title),N(b.num).replace(/便$/,'')].filter(Boolean);const live=x=>!!x&&S.items.some(y=>y.id===x&&y.kind==='book');p=plans.find(i=>{if((i.book&&i.book!==bid&&live(i.book))||i.day!==b.date||(mv?i.ptype!=='move':i.ptype==='move'))return false;if(b.time&&i.time===b.time)return true;const it=N(i.title).replace(/便$/,'');return it&&ks.some(k=>it.includes(k)||k.includes(it))})}
+  const multi=(Number(b.endOff)||0)>1||(Number(b.endOff)||0)<0;
+  const f=mv?{ptype:'move',day:b.date,time:b.time,end:b.end,endOff:b.end?(Number(b.endOff)||0):0,fromTz:t.abroad?okTz(b.fromTz):'Asia/Tokyo',toTz:t.abroad?okTz(b.toTz):'Asia/Tokyo',move:mv,from:b.from||'',to:b.to||'',title:b.num?(b.cat==='航空券'?b.num.replace(/便$/,'')+'便':b.num):b.title}
+    :{ptype:'spot',day:b.date,time:b.time,end:multi?'':b.end,endOff:!multi&&b.end?(Number(b.endOff)||0):0,title:b.title,place:String(b.addr||'').split('\n')[0].slice(0,60),move:''};
+  if(p&&linked){const n=Object.assign({},p,f,{book:bid,leg:li,at:Date.now()});if(!f.place&&p.place)n.place=p.place;setItem(t.id,p.id,n);return{id:p.id,msg:'日程の予定も更新しました'}}
+  if(p){const n=Object.assign({},p,{book:bid,leg:li,at:Date.now()});Object.keys(f).forEach(k=>{if(n[k]==null||n[k]==='')n[k]=f[k]});if(!n.end&&f.end){n.end=f.end;n.endOff=f.endOff}setItem(t.id,p.id,n);return{id:p.id,msg:'日程にある予定とつなげました'}}
+  const id=rid();setItem(t.id,id,Object.assign({kind:'plan',memo:'',url:'',imgs:[],book:bid,leg:li,at:Date.now()},f));return{id,msg:'日程にも追加しました'}}
+function tzOrder(t){const pick=['Asia/Tokyo'];((t&&t.stops)||[]).forEach(x=>{if(x&&x.tz&&!pick.includes(x.tz))pick.push(x.tz)});if(t&&t.tz&&!pick.includes(t.tz))pick.push(t.tz);const top=pick.map(z=>TZS.find(y=>y[0]===z)).filter(Boolean);return top.concat(TZS.filter(z=>!pick.includes(z[0])))}
+const flI=(n,l,v,ph,ex='')=>`<label class="fl"><span class="k">${l}</span><input name="${n}" value="${esc(v??'')}" placeholder="${esc(ph||'')}" ${ex}></label>`;
+const flS=(n,l,arr,v)=>`<label class="fl"><span class="k">${l}</span><select name="${n}">${opt(arr,v)}</select></label>`;
+const flT=(n,l,v,ph)=>`<label class="fl fla"><span class="k">${l}</span><textarea name="${n}" placeholder="${esc(ph||'')}">${esc(v??'')}</textarea></label>`;
+const pairBox=(l1,l2)=>`<div class="pair fpair" style="margin:10px 0"><button type="button" class="tb" data-pick="dep"><div class="tbh"><span>${l1}</span><span class="utc" id="uD"></span></div><div class="tbd" id="dD"></div><div class="tbt" id="tD"></div><div class="tbj" id="jpD"></div></button><div class="mid">${svgMove}<span id="elp"></span></div><button type="button" class="tb" data-pick="arr"><div class="tbh"><span>${l2}</span><span class="utc" id="uA"></span></div><div class="tbd" id="dA"></div><div class="tbt" id="tA"></div><div class="tbj" id="relA"></div><div class="tbj" id="jpA"></div></button></div>`;
+function tmc(st,en,enDate){return`<div class="tm ${st?'':'no'} ${en?'two':''}"><span>${st?esc(st):'時間未定'}</span>${en?`<span class="tend">${enDate?`<small>${esc(md(enDate))}</small>`:''}${esc(en)}</span>`:''}</div><div class="rail ${en?'hasend':''}">${en?'<i class="rseg"></i><i class="edot"></i>':''}</div>`}
+function prevTz(){const mv=S.items.filter(i=>i.kind==='plan'&&i.ptype==='move'&&i.toTz).sort((a,b)=>(String(a.day)+a.time).localeCompare(String(b.day)+b.time));return mv.length?mv[mv.length-1].toTz:'Asia/Tokyo'}
+const daySel=(ds,v)=>sel('day','日付',ds.map((d,i)=>[d,`${i+1}日目 ${md(d)}`]).concat([['','未定']]),v.day??(S.day&&S.day!=='none'?S.day:ds[0]||''));
+function openSheet(kind,it){const t=trip();if(kind==='new')kind=S.lastAdd||'plan';if(kind==='qa'&&!S.sample)kind='plan';if(!it&&['plan','move','qa'].includes(kind))S.lastAdd=kind;
+  const P0=$('pick');if(P0)P0.classList.remove('on');$('sheet').style.paddingBottom='';closePick=()=>{};
+  const tg=!it&&['plan','move','qa'].includes(kind)?`<div class="seg seg3" role="tablist" aria-label="追加の種類">${[['move','移動'],['plan','予定']].concat(S.sample?[['qa','文字・写真']]:[]).map(([k,l])=>`<button type="button" data-sw="${k}" aria-pressed="${kind===k}">${l}</button>`).join('')}</div>`:'';
+  $('sheet').classList.add('fixh');
+  if(kind==='qa'){S.qa.mode=it==='book'?'book':'';editing={kind:'qa',id:null};$('sheet').innerHTML=`<div class="qas"><h3 class="sh3">${S.qa.mode==='book'?'写真から予約を登録':'文字・写真から入力'}</h3>${S.qa.mode==='book'?'':tg}<div id="qaBox">${qaInner()}</div></div>`;$('scrim').classList.add('on');return}
+  editing={kind,id:it?it.id:null};const v=it||{};let h='',title='';
+  if(kind==='trip'){title=it?'旅行を編集':'新しい旅行';const c=okColor(v.color||COLORS[S.trips.length%COLORS.length][1]);
+    h=`<label class="fl"><span class="k">タイトル</span><input name="title" value="${esc(v.title||v.dest||'')}" required placeholder="例：冬のヨーロッパ旅行" maxlength="60"></label>`+`<div style="margin:12px 0"><input type="hidden" name="stops" value="${esc(JSON.stringify(it?stopsOf(v):[]))}"><input type="hidden" name="abroad" value="${it&&v.abroad?'1':'0'}"><div id="stops"></div></div>`
+    +`<div class="abroad-only"><div class="two" style="margin-bottom:12px"><label class="fl"><span class="k">現地の通貨</span><select name="cur">${opt(CURS,v.cur||'EUR')}</select></label><label class="fl"><span class="k">1通貨あたり何円？</span><input name="rate" class="numin" type="number" step="any" min="0" inputmode="decimal" value="${esc(v.rate||'')}" placeholder="例：160"></label></div><p class="hint">レートは自分で入力します（自動更新はされません）。</p></div>`
+    +`<div class="f"><span>表紙の色</span><div class="sw">${COLORS.map(([n,col])=>`<label title="${n}"><input type="radio" name="color" value="${col}" ${col===c?'checked':''} aria-label="${n}"><i style="--s:${col}"></i></label>`).join('')}</div></div>`}
+  else if(kind==='plan'){title=it?'予定を編集':'予定を追加';const ds=days(t);const dv=v.day??(S.day&&S.day!=='none'?S.day:ds[0]||'');const hid=(n,val)=>`<input type="hidden" name="${n}" value="${esc(val)}">`;
+    h=`<div class="two" style="margin-bottom:10px"><label class="fl"><span class="k">予定</span><input name="title" value="${esc(v.title||'')}" required placeholder="例：大英博物館" maxlength="80"></label><label class="fl"><span class="k">場所（地図検索用）</span><input name="place" value="${esc(v.place||'')}" placeholder="例：British Museum" maxlength="120"></label></div>`
+    +hid('day',dv)+hid('time',v.time||'')+hid('endOff',String(Number(v.endOff)||0))+hid('end',v.end||'')
+    +`<div class="pair fpair"><button type="button" class="tb" data-pick="dep"><div class="tbh"><span>開始</span><span class="utc" id="uD"></span></div><div class="tbd" id="dD"></div><div class="tbt" id="tD"></div><div class="tbj" id="jpD"></div></button>
+    <div class="mid">${svgMove}<span id="elp"></span></div>
+    <button type="button" class="tb" data-pick="arr"><div class="tbh"><span>終了（任意）</span><span class="utc" id="uA"></span></div><div class="tbd" id="dA"></div><div class="tbt" id="tA"></div><div class="tbj" id="relA"></div><div class="tbj" id="jpA"></div></button></div>`
+    +hid('imgs',JSON.stringify(Array.isArray(v.imgs)?v.imgs.filter(okImg):[]))+`<div class="fl imgbox"><span class="k">画像</span><div class="imgs" id="imgs"></div></div>`
+    +`<label class="fl" style="margin-top:12px"><span class="k">URL</span><input name="url" type="url" inputmode="url" autocomplete="off" value="${esc(v.url||'')}" placeholder="例：https://www.britishmuseum.org" maxlength="500"></label>`
+    +`<label class="fl fla" style="margin-top:12px"><span class="k">メモ</span><textarea name="memo" placeholder="例：入館は予約制">${esc(v.memo||'')}</textarea></label>`}
+  else if(kind==='move'){title=it?'移動を編集':'移動を追加';const ds=days(t);const tzs=tzOrder(t).map(z=>[z[0],z[1]+'の時間']);const dv=v.day??(S.day&&S.day!=='none'?S.day:ds[0]||'');
+    const hid=(n,val)=>`<input type="hidden" name="${n}" value="${esc(val)}">`;
+    const PEN=`<span class="flp" aria-hidden="true">${svgPen}</span>`;
+    const csel=(n,val,lab)=>`<label class="fl"><span class="k">${lab}</span><select name="${n}" aria-label="${lab}">${opt(TZS,val)}</select></label>`;
+    const ctx=(n,val,lab,ph)=>`<label class="fl"><span class="k">${lab}</span><input name="${n}" value="${esc(val||'')}" placeholder="${ph}" maxlength="60" aria-label="${lab}"></label>`;
+    h=`<div class="plrow">${ctx('from',v.from,'出発地',t.abroad?'例：成田空港':'例：東京駅')+'<span></span>'+ctx('to',v.to,'到着地',t.abroad?'例：ヒースロー空港':'例：新大阪駅')}</div>`+(t.abroad?hid('fromTz',okTz(v.fromTz||prevTz()))+hid('toTz',okTz(v.toTz||tzOn(t,arrDay({day:dv,endOff:v.endOff})))):'')
+    +hid('day',dv)+hid('time',v.time||'')+hid('endOff',String(Number(v.endOff)||0))+hid('end',v.end||'')
+    +`<div class="pair fpair"><button type="button" class="tb dep" data-pick="dep"><div class="tbh"><span>出発</span><span class="utc" id="uD"></span></div><div class="tbd" id="dD"></div><div class="tbt" id="tD"></div><div class="tbj" id="jpD"></div></button>
+    <div class="mid">${svgMove}<span id="elp"></span></div>
+    <button type="button" class="tb" data-pick="arr"><div class="tbh"><span>到着</span><span class="utc" id="uA"></span></div><div class="tbd" id="dA"></div><div class="tbt" id="tA"></div><div class="tbj" id="relA"></div><div class="tbj" id="jpA"></div></button></div>`
+    +`<div class="two" style="margin-top:14px"><label class="fl"><span class="k">移動手段</span><select name="move">${opt(MOVES.filter(Boolean),v.move||'電車')}</select></label><label class="fl"><span class="k">便名・列車名</span><input name="title" value="${esc(v.title||'')}" placeholder="例：JL41便" maxlength="60"></label></div>`
+    +`<label class="fl fla" style="margin-top:10px"><span class="k">メモ</span><textarea name="memo" placeholder="例：3号車12A、指定席">${esc(v.memo||'')}</textarea></label>`}
+  else if(kind==='book'){title=it&&it.id?'予約を編集':'予約を追加';const ds=days(t);const hid=(n,val)=>`<input type="hidden" name="${n}" value="${esc(val??'')}">`;const c0=v.cat||'ホテル',lb=bkLab(c0);
+    const F0=v._F||(Array.isArray(v.legs)&&v.legs.length>1?legs2F(v):{from:v.from,to:v.to,num:v.num,day:v.date,time:v.time,end:v.end,endOff:v.endOff,fromTz:v.fromTz,toTz:v.toTz,T:[]});const TT=c0==='航空券'?F0.T:[];const LG=TT.length?TT:null;const L0=F0;
+    const dv=L0.day||(v._draft?'':(S.day&&S.day!=='none'?S.day:ds[0]||''));
+    const ctx=(n,val,lab,ph)=>`<label class="fl"><span class="k">${lab}</span><input name="${n}" value="${esc(val||'')}" placeholder="${ph}" maxlength="60"></label>`;
+    const nl=NAMEL[c0]||NAMEL['その他'],ul=NUML[c0]||NUML['航空券'];
+    const plus=k=>`<div class="rtcon"><button type="button" class="legadd" data-legadd="${k}" aria-label="ここに乗り継ぎを追加" title="乗り継ぎを追加">+</button><span class="rtar">${svgMove}</span></div>`;
+    const pairH=(px,l1,l2,main)=>`<div class="pair fpair" style="margin:10px 0"><button type="button" class="tb" data-pick="dep"><div class="tbh"><span ${main?'id="bkL1"':''}>${l1}</span><span class="utc" id="${px}uD"></span></div><div class="tbd" id="${px}dD"></div><div class="tbt" id="${px}tD"></div><div class="tbj" id="${px}jpD"></div></button><div class="mid">${svgMove}<span id="${px}elp"></span></div><button type="button" class="tb" data-pick="arr"><div class="tbh"><span ${main?'id="bkL2"':''}>${l2}</span><span class="utc" id="${px}uA"></span></div><div class="tbd" id="${px}dA"></div><div class="tbt" id="${px}tA"></div><div class="tbj" id="${px}relA"></div><div class="tbj" id="${px}jpA"></div></button></div>`;
+    const hidL=(px,x,dd)=>(t.abroad?hid(px+'fromTz',okTz(x.fromTz||tzOn(t,dd)))+hid(px+'toTz',okTz(x.toTz||tzOn(t,arrDay({day:dd,endOff:x.endOff})))):'')+hid(px+'day',dd)+hid(px+'time',x.time||'')+hid(px+'endOff',String(Number(x.endOff)||0))+hid(px+'end',x.end||'');
+    const labT=`<label class="fl" id="bkT"><span class="k" id="bkNL">${nl[0]}</span><input name="title" value="${esc(v.title||'')}" placeholder="${esc(nl[1])}" required maxlength="80"></label>`,labN=`<label class="fl" id="bkNum"><span class="k" id="bkUL">${ul[0]}</span><input name="num" value="${esc(L0.num||'')}" placeholder="${esc(ul[1])}" maxlength="40" autocomplete="off"></label>`;
+    const tbx=(key,px,w,lab)=>w==='dep'?`<button type="button" class="tb" data-pg="${key}" data-pick="dep"><div class="tbh"><span>${lab}</span><span class="utc" id="${px}uD"></span></div><div class="tbd" id="${px}dD"></div><div class="tbt" id="${px}tD"></div><div class="tbj" id="${px}jpD"></div></button>`:`<button type="button" class="tb" data-pg="${key}" data-pick="arr"><div class="tbh"><span>${lab}</span><span class="utc" id="${px}uA"></span></div><div class="tbd" id="${px}dA"></div><div class="tbt" id="${px}tA"></div><div class="tbj" id="${px}relA"></div><div class="tbj" id="${px}jpA"></div></button>`;
+    const fly=c0==='航空券',TR=!!TRANS[c0];
+    const route=TR?`<div class="rte" id="bkRte"><div class="rtsc">`
+      +`<div class="rtc">${ctx('from',L0.from,'出発地',t.abroad?'例：成田空港':'例：東京駅')}${tbx('m','','dep','出発')}</div>`
+      +(fly?plus(0):'<div class="rtcon"><span class="rtar">'+svgMove+'</span></div>')
+      +(LG?LG.map((x,k)=>{const n=k+1,px=`T${n}_`;return`<div class="rtc tr"><div class="trrow">${ctx(px+'place',x.place,'乗り継ぎ地'+(LG.length>1?' '+n:''),'例：北京首都国際空港')}<button type="button" class="legx" data-legdel="${n}" aria-label="この乗り継ぎを削除">×</button></div><div class="trtb">${tbx('t'+n,px,'dep','着')}${tbx('t'+n,px,'arr','発')}</div><span hidden><span id="${px}elp"></span></span></div>${plus(n)}`}).join(''):'')
+      +`<div class="rtc">${ctx('to',L0.to,'到着地',t.abroad?'例：ヒースロー空港':'例：新大阪駅')}${tbx('m','','arr','到着')}</div>`
+      +`</div><span hidden><span id="elp"></span></span></div>`+(LG?LG.map((x,k)=>hidL(`T${k+1}_`,x,x.day||'')).join(''):''):'';
+    const numRow=NUML[c0]?(LG?`<div class="nums">${[labN.replace('id="bkUL">'+ul[0],'id="bkUL">'+ul[0]+' 1')].concat(LG.map((x,k)=>`<label class="fl"><span class="k">${ul[0]} ${k+2}</span><input name="T${k+1}_num" value="${esc(x.num||'')}" placeholder="例：CA855" maxlength="40" autocomplete="off"></label>`)).join('')}</div>`:labN):'';
+    h=(S.sample&&!(it&&it.id)&&!v._draft?`<button type="button" class="btn ghost wide qapick" data-qa="pickimg" style="margin-bottom:12px">${svgCam}<span>写真から読み取る</span></button>`:'')+`<div class="two">${flS('cat','種類',BOOKCATS,c0)}<div id="bkSA">${labT}</div></div>${numRow?`<div id="bkSB" style="margin-top:10px">${numRow}</div>`:''}`
+    +hidL('',L0,dv)+(TR?route:pairH('',lb[0],lb[1]+'（任意）',true))
+    +flI('code','予約番号',v.code,'例：ABC123','maxlength="60" autocomplete="off"')+`<div style="height:10px"></div>`+flT('addr','住所・場所（現地語もあると便利）',v.addr,'例：Great Russell St, London')+`<div style="height:10px"></div>`+flT('memo','メモ',v.memo,'例：チェックイン15時〜')
+    +`<p class="hint" style="margin:10px 2px 0">日付を入れると日程にも入ります（同じ予定があれば重ねて作りません）。</p>`}
+  else if(kind==='pack'){title=it?'持ち物を編集':'持ち物を追加';const pv=pkView();const bg=it?bagOf(v):(pv==='carry'?'carry':'suit');const mo=it?!!v.morning:pv==='morn';h=`${flI('title','持ち物',v.title,'例：モバイルバッテリー','required maxlength="60"')}<div class="two" style="margin-top:10px">${flS('cat','分類',PACKCATS,v.cat||'その他')}${flS('bag','入れる場所',[['suit','スーツケース'],['carry','手荷物']],bg)}</div><label class="chk" style="margin-top:8px"><input type="checkbox" name="morning" ${mo?'checked':''}>当日の朝に使ってから入れる</label>`}
+  else if(kind==='spend'){title=it?'支出を編集':'支出を追加';const ds=days(t);const curs=[['JPY','円']].concat(t.abroad&&t.cur?[[t.cur,t.cur]]:[]);const dsel=ds.map((d,i)=>[d,`${md(d)} ${i+1}日目`]);const dv=v.date||(status(t).today||S.day&&S.day!=='none'&&S.day||ds[0]||'');if(dv&&!ds.includes(dv))dsel.push([dv,md(dv)]);
+    h=flI('title','内容',v.title,'例：夕食','required maxlength="60"')+`<div class="two" style="margin-top:10px">${flI('amt','金額',v.amt,'例：3000','required type="number" step="any" min="0" inputmode="decimal" class="numin"')}${flS('cur','通貨',curs,v.cur||(t.abroad&&t.cur?t.cur:'JPY'))}</div><div style="margin-top:10px">${flS('date','日付',dsel.concat([['','未定']]),dv)}</div>`}
+  $('sheet').innerHTML=`<form id="frm" class="${kind==='trip'&&v.abroad?'abroad':''}" novalidate><h3 class="sh3">${title}</h3>${tg}${h}${it&&it.id&&kind!=='trip'?`<button type="button" class="btn ghost wide" style="margin-top:14px;color:#d23b3b" data-a="del">削除</button>`:''}<div class="foot"><button type="button" class="btn ghost" data-a="close">キャンセル</button><button class="btn" type="submit">保存</button></div></form>`;
+  $('scrim').classList.add('on');const f=$('frm');f.addEventListener('submit',submit);if(!f.__pad){f.__pad=document.createElement('div');f.__pad.style.height='0';const ft0=f.querySelector('.foot');if(ft0)ft0.before(f.__pad);else f.appendChild(f.__pad)}f.addEventListener('focusin',e=>{const x=e.target;if(x.matches('input:not([type=hidden]):not(.tin),textarea')&&!document.querySelector('.ipick.on'))f.__pad.style.height='40vh'});f.addEventListener('focusout',e=>{setTimeout(()=>{if(!document.querySelector('.ipick.on')&&!f.contains(document.activeElement))f.__pad.style.height='0'},50)});requestAnimationFrame(()=>{$('sheet').scrollTop=0});if(kind==='trip')stopsEditor(f);if(kind==='move')movePicker(f,t);if(kind==='book'){const lab=bkLab(f.elements.cat.value);const offs=[-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14];const rte=$('bkRte');movePicker(f,t,rte?{lab,offs,rel:offs.map(o=>o===0?'':offL(o)),auto:false,key:'m',pair:rte}:{lab,offs,rel:offs.map(o=>o===0?'':offL(o)),auto:false});
+    f.querySelectorAll('.rtc.tr').forEach((el,k)=>{const n=k+1;movePicker(f,t,{px:`T${n}_`,key:'t'+n,pair:$('bkRte'),lab:['乗り継ぎ地に着く','乗り継ぎ地を出る'],offs:[-1,0,1,2],rel:['前日','','翌日','2日後'],auto:false})});
+    f.addEventListener('click',e=>{const ad=e.target.closest('[data-legadd]'),dl=e.target.closest('[data-legdel]');if(!ad&&!dl)return;e.preventDefault();e.stopPropagation();closePick();const d=bookDraft(f),F=d._F;const sy=$('sheet').scrollTop;
+      if(ad){const k=+ad.dataset.legadd,pv=F.T[k-1];const base=pv?(pv.day?addDays(pv.day,pv.endOff):''):F.day;F.T.splice(k,0,{place:'',num:'',day:base||'',time:'',end:'',endOff:0,fromTz:F.toTz||F.fromTz,toTz:F.toTz||F.fromTz})}
+      else F.T.splice(+dl.dataset.legdel-1,1);
+      openSheet('book',d);requestAnimationFrame(()=>{const SH=$('sheet');SH.scrollTop=sy;const sc=SH.querySelector('.rtsc');if(sc&&ad){const k=+ad.dataset.legadd;const el=SH.querySelectorAll('.rtc.tr')[k];if(el)sc.scrollTo({left:el.offsetLeft-sc.offsetLeft-8,behavior:'smooth'})}})},true);
+    f.elements.cat.addEventListener('change',()=>{closePick();const sy=$('sheet').scrollTop;openSheet('book',bookDraft(f));requestAnimationFrame(()=>{$('sheet').scrollTop=sy})})}if(kind==='plan')imgEditor(f);if(kind==='plan')movePicker(f,t,{noTz:true,lab:['開始','終了'],offs:[0,1],rel:['','','翌日',''],auto:false});
+  const ab=f.querySelector('[name=abroad]');if(ab)ab.addEventListener('change',()=>f.classList.toggle('abroad',ab.checked));}
+function closeSheet(){const P=$('pick');if(P)P.classList.remove('on');$('sheet').style.paddingBottom='';closePick=()=>{};$('scrim').classList.remove('on');editing=null}
+function submit(e){e.preventDefault();closePick();const f=e.target,g=n=>{const el=f.elements[n];return el?String(el.value).trim():''};const t=trip();if(!editing)return;const{kind,id}=editing;
+  const bad=[...f.querySelectorAll('input[required]')].find(x=>!x.value.trim());if(bad){bad.focus();toast('必須の項目を入力してください');return}
+  if(kind==='trip'){let st=[];try{st=JSON.parse(g('stops'))}catch(e){}st=st.map(x=>({name:String(x.name||'').slice(0,40),tz:okTz(x.tz),date:String(x.date||'')})).slice(0,22);if(!st[0]||!st[0].date){toast('出発日を選んでください');return}
+    const L=st[st.length-1];if(!L.date){toast('帰着日を選んでください');return}if(L.date<st[0].date){toast('帰着日が出発日より前になっています');return}
+    if(st.slice(1,-1).some(x=>x.date&&(x.date<st[0].date||x.date>L.date))){toast('行き先の到着日が旅行の期間外です');return}
+    const mid=st.slice(1,-1).filter(x=>x.name);st=[st[0],...mid,L];
+    const start=st[0].date,end=L.date;const abroad=g('abroad')==='1';const old=id?S.trips.find(x=>x.id===id):null;
+    const data={dest:'',title:g('title'),start,end,abroad,stops:st,tz:(mid.find(x=>x.tz!=='Asia/Tokyo')||st[0]).tz,cur:abroad?g('cur'):'',rate:abroad?(Number(g('rate'))||0):0,color:okColor((f.querySelector('[name=color]:checked')||{}).value),members:old&&Array.isArray(old.members)?old.members:(S.me?[S.me]:[]),cities:old&&old.cities&&typeof old.cities==='object'?old.cities:{},iata:old&&old.iata&&typeof old.iata==='object'?old.iata:{},by:old?old.by||'':S.me||'',at:Date.now()};
+    const nid=id||rid();write('t/'+nid,()=>tripRef(nid).set(data));closeSheet();if(!id)go('t-'+nid);return}
+  const old=id?S.items.find(x=>x.id===id):null;let data={kind};
+  if(kind==='plan')data=Object.assign(data,{ptype:'spot',day:g('day'),time:g('time'),end:g('end'),endOff:g('end')?(Number(g('endOff'))||0):0,title:g('title'),place:g('place'),move:old&&old.ptype!=='move'&&old.move||'',memo:g('memo'),url:(()=>{let u=g('url');if(!u)return'';if(!/^https?:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'?x.href.slice(0,500):''}catch(e){return''}})(),imgs:(()=>{try{return JSON.parse(g('imgs')).filter(okImg).slice(0,12)}catch(e){return[]}})()});
+  if(f.dataset.uploading==='1'){toast('画像をアップロード中です。少し待ってから保存してください');return}
+  if(kind==='move'){if(!g('time')&&!g('from')&&!g('to')){toast('出発時刻か出発地・到着地を入力してください');return}data=Object.assign(data,{kind:'plan',ptype:'move',day:g('day'),time:g('time'),end:g('end'),endOff:Number(g('endOff'))||0,fromTz:t.abroad?okTz(g('fromTz')):'Asia/Tokyo',toTz:t.abroad?okTz(g('toTz')):'Asia/Tokyo',move:g('move'),from:g('from'),to:g('to'),title:g('title'),memo:g('memo')})}
+  if(kind==='book'){const d=bookDraft(f),cat=d.cat,tz=z=>t.abroad?okTz(z):'Asia/Tokyo';const LG0=F2legs(d._F);d.legs=LG0;const LG=cat==='航空券'&&LG0.length>1?LG0.map(x=>({from:x.from,to:x.to,num:x.num,day:x.day,time:x.time,end:x.end,endOff:x.end?x.endOff:0,fromTz:tz(x.fromTz),toTz:tz(x.toTz)})):null;const FF=d._F,F={from:FF.from,num:FF.num,day:FF.day,time:FF.time,fromTz:FF.fromTz},Z={to:FF.to,end:FF.end,toTz:FF.toTz};
+    const eo=FF.end?FF.endOff:0;
+    data=Object.assign(data,{cat,title:d.title,date:F.day,time:F.time,end:Z.end,endOff:eo,from:TRANS[cat]?F.from:'',to:TRANS[cat]?Z.to:'',fromTz:tz(F.fromTz),toTz:tz(Z.toTz),num:NUML[cat]?(LG?LG.map(x=>x.num).filter(Boolean).join(' / '):F.num):'',legs:LG||[],code:d.code,addr:d.addr,memo:d.memo,plan:old&&old.plan||'',plans:old&&old.plans||[]});const bid=id||rid();const res=bookPlan(t,bid,data);if(res.id)data.plan=res.id;if(res.ids)data.plans=res.ids;data.at=Date.now();setItem(t.id,bid,data);closeSheet();if(res.msg)toast(res.msg);return}
+  if(kind==='pack')data=Object.assign(data,{title:g('title'),cat:g('cat'),bag:g('bag')==='carry'?'carry':'suit',morning:!!(f.elements.morning&&f.elements.morning.checked),done:!!(old&&old.done),by:old&&old.by||''});
+  if(kind==='spend'){const amt=Number(g('amt'));if(!(amt>=0)){toast('金額を数字で入力してください');return}data=Object.assign(data,{title:g('title'),amt,cur:g('cur')||'JPY',date:g('date')})}
+  data.at=Date.now();if(data.kind==='plan'&&data.day)S.day=data.day;setItem(t.id,id||rid(),data);closeSheet()}
+function movePicker(f,t0,o={}){const t=o.noTz?Object.assign({},t0,{abroad:false}):t0,L=o.lab||['出発','到着'],OFFS=o.offs||[-1,0,1,2],REL=o.rel||['前日着','','翌日着','2日後着'];const PX=o.px||'';const S0=o.key?`[data-pg="${o.key}"]`:'[data-pick]';const $=id=>document.getElementById(id==='sheet'?id:PX+id);const E=n=>f.elements[PX+n],g=n=>E(n)?E(n).value:'';const ds=days(t);let pk=null;
+  const fmtBuf=b=>{const p=(b+'----').slice(0,4);return p.slice(0,2)+':'+p.slice(2)};
+  const up=()=>{const p={day:g('day'),time:g('time'),end:g('end'),endOff:g('endOff'),fromTz:g('fromTz'),toTz:g('toTz')};const e=elapsed(p,t);$('elp').textContent='';const md0=$('elp').parentNode;md0.classList.toggle('bad',!!e.bad);md0.title=e.bad?e.txt:'';
+    const o=Number(p.endOff)||0;$('dD').textContent=md(p.day)||'日付未定';$('dA').textContent=p.day?md(arrDay(p)):offL(o);$('relA').textContent='';
+    $('tD').textContent=pk&&pk.w==='dep'&&pk.buf.length%4?fmtBuf(pk.buf):(p.time||'--:--');$('tA').textContent=pk&&pk.w==='arr'&&pk.buf.length%4?fmtBuf(pk.buf):(p.end||'--:--');
+    pair.querySelectorAll(S0).forEach(b=>{const w=b.dataset.pick;b.classList.toggle('on',!!pk&&pk.w===w);b.classList.toggle('hasv',!!(w==='dep'?(p.time||(pk&&pk.w==='dep'&&pk.buf)):(p.end||(pk&&pk.w==='arr'&&pk.buf))))});pair.querySelectorAll(S0+' .tbz').forEach(x=>{if(x.value!==g(x.dataset.tz))x.value=g(x.dataset.tz)});
+    if(t.abroad){const I=instants(p,t);$('uD').textContent=utcLbl(I.fz,I.a);$('uA').textContent=utcLbl(I.tz,I.b);const dif=(z,ms)=>ms!=null&&tzOff(z,ms)!==tzOff('Asia/Tokyo',ms);$('jpD').textContent=dif(I.fz,I.a)?jpAt(I.a,p.day):'';$('jpA').textContent=dif(I.tz,I.b)?jpAt(I.b,arrDay(p)):'';const pj=$('pjp');if(pj&&pk){pj.textContent=pk.w==='dep'?(dif(I.fz,I.a)?jpAt(I.a,p.day):''):(dif(I.tz,I.b)?jpAt(I.b,arrDay(p)):'')}}};
+  const pair=o.pair||f.querySelector('.fpair');
+  pair.querySelectorAll('button'+S0).forEach(b=>{const d=document.createElement('div');[...b.attributes].forEach(a=>{if(a.name!=='type')d.setAttribute(a.name,a.value)});d.setAttribute('role','button');d.tabIndex=0;d.innerHTML=b.innerHTML;b.replaceWith(d)});
+  pair.querySelectorAll(S0).forEach(d=>{const w=d.dataset.pick,tt=d.querySelector('.tbt');const row=document.createElement('div');row.className='tbrow';tt.replaceWith(row);row.appendChild(tt);row.insertAdjacentHTML('beforeend',`<span class="tbx" data-x="${w}" role="button" aria-label="時刻を消す">×</span>`);
+    if(t.abroad){const z=w==='dep'?'fromTz':'toTz';row.insertAdjacentHTML('afterend',`<select class="tbz" data-tz="${z}" aria-label="時間帯">${opt(tzOrder(t).map(x=>[x[0],x[1]+' '+utcLbl(x[0])]),g(z))}</select>`)}});
+  const onTz=e=>{const z=e.target.dataset&&e.target.dataset.tz;if(z&&e.target.closest(S0)){E(z).value=e.target.value;up()}};pair.addEventListener('input',onTz);pair.addEventListener('change',onTz);
+  if(!f.__pad){f.__pad=document.createElement('div');f.__pad.style.height='0';const ft=f.querySelector('.foot');if(ft)ft.before(f.__pad);else f.appendChild(f.__pad)}const PAD=f.__pad;if(!f.__pks)f.__pks=[];const P=document.createElement('div');P.id=PX+'ipick';P.className='pick ipick';pair.appendChild(P);const SH=$('sheet');
+  const noBlur=e=>{if(e.target.closest('button'))e.preventDefault()};P.addEventListener('mousedown',noBlur);P.addEventListener('pointerdown',noBlur);
+  const fit=()=>{if(!pk)return;const vv=window.visualViewport;const bot=vv?vv.offsetTop+vv.height:innerHeight;const r=P.getBoundingClientRect();if(r.bottom>bot-8)SH.scrollTop+=r.bottom-bot+8};
+  if(window.visualViewport)visualViewport.addEventListener('resize',fit);
+  const feed=(buf,k)=>{if(buf.length===0&&+k>2)return'0'+k;if(buf.length===1&&buf==='2'&&+k>3)return buf;if(buf.length===2&&+k>5)return buf;return buf.length<4?buf+k:buf};
+  const setT=()=>{const n=pk.w==='dep'?'time':'end';if(pk.buf.length===4)E(n).value=pk.buf.slice(0,2)+':'+pk.buf.slice(2);else if(!pk.buf.length)E(n).value='';up()};
+  const draw=()=>{if(!pk){P.classList.remove('on');P.innerHTML='';PAD.style.height='0';up();return}const w=pk.w,day=g('day');
+    const chips=w==='dep'?ds.map((d,i)=>[d,`${i+1}日目`,md(d)]).concat([['','未定','']]).map(([v,a,b])=>`<button type="button" data-chip="${v}" aria-pressed="${g('day')===v}"><small>${esc(a)}</small>${esc(b||'—')}</button>`).join('')
+      :OFFS.map(o=>`<button type="button" data-chip="${o}" aria-pressed="${String(Number(g('endOff'))||0)===String(o)}"><small>${offL(o)}</small>${esc(day?md(addDays(day,o)):'—')}</button>`).join('');
+    const tzN=w==='dep'?'fromTz':'toTz';const lb=w==='dep'?L[0]:L[1];
+    const had=P.querySelector('.tin');const keep=had&&document.activeElement===had;const sx=(P.querySelector('.pchips')||{}).scrollLeft;
+    P.innerHTML=`<div class="pchips">${chips}</div>
+      <input class="tin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${esc(lb)}の時刻（4桁）" value="">`;
+    P.classList.add('on');PAD.style.height='50vh';const pc=P.querySelector('.pchips');if(sx!=null&&had)pc.scrollLeft=sx;else{const sc=P.querySelector('[aria-pressed=true]');if(sc)pc.scrollLeft=sc.offsetLeft-pc.clientWidth/2+sc.offsetWidth/2}
+    const tin=P.querySelector('.tin');tin.addEventListener('input',()=>{hold();const d=tin.value.replace(/\D/g,'');tin.value='';if(!d)return;if(pk.fresh){pk.buf='';pk.fresh=false}for(const k of d)pk.buf=feed(pk.buf,k);setT()});
+    tin.addEventListener('keydown',e=>{hold();if(e.key==='Backspace'){e.preventDefault();pk.fresh=false;pk.buf=pk.buf.slice(0,-1);setT()}else if(e.key==='Enter'){e.preventDefault();done()}});
+    if(keep)tin.focus({preventScroll:true});up();if(o.key){const bx=pair.querySelector(S0+`[data-pick="${w}"]`);if(bx)P.style.top=(bx.getBoundingClientRect().bottom-pair.getBoundingClientRect().top+8)+'px'}};
+  let holdT=0;const hold=()=>{const st=SH.scrollTop,wy=window.scrollY,dy=document.documentElement.scrollTop;const back=()=>{if(SH.scrollTop!==st)SH.scrollTop=st;if(window.scrollY!==wy)window.scrollTo(0,wy)};back();requestAnimationFrame(back);clearTimeout(holdT);holdT=setTimeout(back,60);setTimeout(back,180)};
+  const focusIn=()=>{const tin=P.querySelector('.tin');if(tin&&document.activeElement!==tin)tin.focus({preventScroll:true})};
+  const commit=()=>{if(!pk)return;const n=pk.w==='dep'?'time':'end';let b=pk.buf;if(b.length===1||b.length===2)b=b.padStart(2,'0')+'00';if(b.length===3)b=(+b[0]>2?'0'+b:b+'0');if(b.length===4)E(n).value=b.slice(0,2)+':'+b.slice(2);else if(!b.length)E(n).value=''};
+  const done=()=>{commit();const was=pk&&pk.w;pk=null;const a=document.activeElement;if(a&&a.blur)a.blur();draw();if(was==='dep'&&!g('end')&&o.auto!==false)open('arr')};
+  const open=w=>{f.__pks.forEach(c=>{if(c!==me)c()});const was=!!pk;commit();pk={w,buf:(g(w==='dep'?'time':'end')||'').replace(':',''),fresh:true};draw();focusIn();if(!was){const dy=pair.getBoundingClientRect().top-SH.getBoundingClientRect().top-12;if(dy>0)SH.scrollTop+=dy;setTimeout(fit,400)}};
+  pair.querySelectorAll(S0).forEach(b=>{b.addEventListener('mousedown',e=>{if(e.target.closest('.tbx'))e.preventDefault()});b.addEventListener('click',e=>{const w=b.dataset.pick;
+    if(e.target.closest('.tbx')){if(!pk||pk.w!==w){commit();pk={w,buf:'',fresh:false};draw()}pk.buf='';pk.fresh=false;setT();focusIn();return}
+    if(e.target.closest('select')){if(!pk||pk.w!==w){commit();pk={w,buf:(g(w==='dep'?'time':'end')||'').replace(':',''),fresh:true};draw()}return}
+    if(pk&&pk.w===w){focusIn();return}open(w)})});
+  P.onclick=e=>{const b=e.target.closest('button');if(!b||!pk)return;
+    if(b.dataset.chip!=null){if(pk.w==='dep')E('day').value=b.dataset.chip;else E('endOff').value=b.dataset.chip;draw();focusIn();return}
+    const k=b.dataset.k;if(!k)return;
+    if(k==='ok'){done();return}
+    if(k==='clr'){pk.buf='';pk.fresh=false}
+    else if(k===':00'||k===':30'){if(pk.buf.length){pk.buf=(pk.buf.length>=2?pk.buf.slice(0,2):pk.buf.padStart(2,'0'))+(k===':30'?'30':'00');pk.fresh=false}}
+    setT();focusIn()};
+  P.onchange=e=>{const z=e.target.dataset&&e.target.dataset.tz;if(z){E(z).value=e.target.value;up()}};
+  f.querySelectorAll('.plin').forEach(i=>{const sy=()=>{i.parentNode.dataset.v=i.tagName==='SELECT'?tzName(i.value):(i.value||i.placeholder)};i.addEventListener('input',sy);i.addEventListener('change',sy)});f.addEventListener('input',up);const me=()=>{if(pk){commit();pk=null;draw()}};f.__pks.push(me);closePick=()=>{f.__pks.forEach(c=>c())};up()}
+let closePick=()=>{};
+document.addEventListener('click',e=>{const P=document.querySelector('.pick.on');if(!P)return;const x=e.target;if(P.contains(x)||!x.isConnected||x.closest('[data-pick],[data-sd]'))return;closePick();if(x.id==='scrim'||x.closest('#scrim')){e.stopPropagation();e.preventDefault()}},true);
+const okImg=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{8,64}$/.test(x);
+function shrinkImg(file){return new Promise(res=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const M=1600,sc=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>res(b||file),'image/jpeg',.85)};im.onerror=()=>{URL.revokeObjectURL(url);res(file)};im.src=url})}
+function imgEditor(f){const H=f.elements.imgs;let ids=[];try{ids=JSON.parse(H.value)}catch(e){}let busy=0;
+  const draw=()=>{H.value=JSON.stringify(ids);f.dataset.uploading=busy?'1':'';$('imgs').innerHTML=ids.map((id,i)=>`<div class="ith"><img src="/_blob/${esc(id)}" alt="" loading="lazy"><button type="button" class="itx" data-ix="${i}" aria-label="この画像を外す">×</button></div>`).join('')+Array.from({length:busy},()=>'<div class="ith ld">…</div>').join('')+(S.assets?`<label class="iadd" aria-label="画像を追加">＋<input type="file" accept="image/*" multiple hidden></label>`:(ids.length?'':'<p class="hint" style="margin:0">画像を追加できるのは編集者だけです。</p>'))};
+  $('imgs').addEventListener('click',e=>{const b=e.target.closest('[data-ix]');if(b){ids.splice(+b.dataset.ix,1);draw()}});
+  $('imgs').addEventListener('change',async e=>{const fl=[...(e.target.files||[])].slice(0,12-ids.length);if(!fl.length||!S.assets)return;busy+=fl.length;draw();
+    for(const file of fl){try{const bl=await shrinkImg(file);const r=await S.assets.upload(bl,{type:bl.type&&bl.type.startsWith('image/')?bl.type:'image/jpeg'});if(r&&okImg(r.id))ids.push(r.id)}catch(err){const c=err&&err.code;toast(c==='too_large'?'画像が大きすぎます':c==='quota_or_state'?'保存できる画像の上限に達しました':c==='unsupported_type'?'この画像の形式は使えません':'画像を追加できませんでした')}busy--;draw()}});
+  draw()}
+function pickEl(){let P=$('pick');if(!P){P=document.createElement('div');P.id='pick';P.className='pick';P.setAttribute('role','dialog');document.body.appendChild(P)}return P}
+function stopsEditor(f){const H=f.elements.stops,HA=f.elements.abroad;let raw=[];try{raw=JSON.parse(H.value)}catch(e){}let ab=HA.value==='1';const P=pickEl();let cal=null;
+  const mk=(name,tz,date)=>({name:name||'',tz:okTz(tz||'Asia/Tokyo'),date:date||''});
+  let dep,ret,ds;
+  const reset=()=>{dep=mk(ab?'日本':'東京都','Asia/Tokyo',dep&&dep.date);ret=mk('', 'Asia/Tokyo',ret&&ret.date);ds=[mk('','Asia/Tokyo','')]};
+  if(raw.length>=2){dep=mk(raw[0].name,raw[0].tz,raw[0].date);ret=mk('',raw[raw.length-1].tz,raw[raw.length-1].date);ds=raw.slice(1,-1).map(x=>mk(x.name,x.tz,x.date));if(!ds.length)ds=[mk('','Asia/Tokyo','')];
+    const okName=n=>ab?TZS.some(z=>z[1]===n):PREFS.includes(n);if(!okName(dep.name))dep.name=ab?tzName(dep.tz):'東京都';ds.forEach(x=>{if(!okName(x.name))x.name=ab?tzName(x.tz):''})}else reset();
+  const all=()=>[dep,...ds,ret];
+  const places=()=>ab?TZS.map(z=>[z[1],z[1]]):PREFS.map(p=>[p,p]);
+  const setPlace=(o,name)=>{o.name=name;o.tz=ab?((TZS.find(z=>z[1]===name)||['Asia/Tokyo'])[0]):'Asia/Tokyo'};
+  const save=()=>{ret.name=dep.name;ret.tz=dep.tz;H.value=JSON.stringify(all().map(x=>({name:x.name,tz:x.tz,date:x.date})));HA.value=ab?'1':'0';f.classList.toggle('abroad',ab)};
+  const dbox=(key,lbl,o)=>`<button type="button" class="tb ${cal&&cal.k===key?'on':''}" data-sd="${key}"><div class="tbh"><span>${lbl}</span>${ab?`<span class="utc">${esc(utcLbl(o.tz))}</span>`:''}</div><div class="sdt ${o.date?'':'emp'}">${o.date?esc(md(o.date)):'日付を選ぶ'}</div><div class="tbj">${o.date?esc(o.date.slice(0,4))+'年':''}</div></button>`;
+  const psel=(key,lbl,o,ph)=>`<label class="fl"><span class="k">${lbl}</span><select data-pl="${key}" aria-label="${lbl}">${ph?`<option value="" ${o.name?'':'selected'}>選んでください</option>`:''}${opt(places(),o.name)}</select></label>`;
+  const draw=()=>{save();$('stops').innerHTML=`<div class="seg" role="group" aria-label="旅行の種類"><button type="button" data-ab="0" aria-pressed="${!ab}">国内</button><button type="button" data-ab="1" aria-pressed="${ab}">海外</button></div>
+    <div class="stops pls"><div class="stc">${psel('dep','出発地',dep,false)}</div>${ds.map((x,i)=>`<div class="sar">${svgMove}</div><div class="stc">${psel('d'+i,ds.length>1?'行き先'+(i+1):'行き先',x,true)}${ds.length>1?`<button type="button" class="dlx" data-dx="${i}">削除</button>`:''}</div>`).join('')}<div class="stc addc"><button type="button" class="addst" data-addst aria-label="行き先を追加">＋</button></div></div>
+    <div class="two" style="margin-top:6px">${dbox('dep','出発',dep)}${dbox('ret','帰着',ret)}</div>`};
+  const obj=k=>k==='dep'?dep:k==='ret'?ret:ds[+k.slice(1)];
+  const lblOf=k=>k==='dep'?'出発日':k==='ret'?'帰着日':'到着日（'+(obj(k).name||'行き先')+'）';
+  const drawCal=()=>{if(!cal){P.classList.remove('on');$('sheet').style.paddingBottom='';draw();return}const x=obj(cal.k);const y=cal.y,m=cal.m;const first=new Date(Date.UTC(y,m,1)),n=new Date(Date.UTC(y,m+1,0)).getUTCDate();const others=new Set(all().map(z=>z.date).filter(Boolean));
+    let cells='';for(let k=0;k<first.getUTCDay();k++)cells+='<span></span>';for(let d=1;d<=n;d++){const dd=ymd(new Date(Date.UTC(y,m,d)));const wd=(first.getUTCDay()+d-1)%7;cells+=`<button type="button" data-cd="${dd}" class="${dd===x.date?'sel':''} ${others.has(dd)&&dd!==x.date?'mk':''} ${wd===0?'su':wd===6?'sa':''}">${d}</button>`}
+    P.innerHTML=`<div class="wrap"><div class="ph"><b>${esc(lblOf(cal.k))}</b></div><div class="cnav"><button type="button" data-cm="-1" aria-label="前の月">‹</button><b>${y}年${m+1}月</b><button type="button" data-cm="1" aria-label="次の月">›</button></div>
+      <div class="cal">${[...WD].map((w,k)=>`<i class="${k===0?'su':k===6?'sa':''}">${w}</i>`).join('')}${cells}</div><button type="button" class="btn wide" data-cok style="margin-top:10px">完了</button></div>`;
+    P.classList.add('on');$('sheet').style.paddingBottom=(P.offsetHeight+20)+'px';draw();const b=f.querySelector(`[data-sd="${cal.k}"]`);if(b)b.scrollIntoView({block:'nearest',inline:'nearest'})};
+  const openCal=k=>{const x=obj(k);const base=x.date||dep.date||nowIn('Asia/Tokyo').date;cal={k,y:+base.slice(0,4),m:+base.slice(5,7)-1};drawCal()};
+  f.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!f.contains(b))return;
+    if(b.dataset.ab!=null){const nv=b.dataset.ab==='1';if(nv!==ab){ab=nv;reset();cal=null;drawCal()}return}
+    if(b.dataset.sd!=null){openCal(b.dataset.sd);return}
+    if(b.dataset.dx!=null){ds.splice(+b.dataset.dx,1);cal=null;drawCal();return}
+    if(b.dataset.addst!=null){ds.push(mk('','Asia/Tokyo',''));cal=null;draw();const sc=f.querySelector('.stops');sc.scrollLeft=sc.scrollWidth;return}});
+  f.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.pl;if(k==null)return;setPlace(obj(k),e.target.value);if(cal)drawCal();else draw()});
+  P.onchange=null;P.onclick=e=>{const b=e.target.closest('button');if(!b||!cal)return;
+    if(b.dataset.cm){cal.m+=+b.dataset.cm;if(cal.m<0){cal.m=11;cal.y--}if(cal.m>11){cal.m=0;cal.y++}drawCal();return}
+    if(b.dataset.cd){obj(cal.k).date=b.dataset.cd;drawCal();return}
+    if(b.dataset.cok!=null){const k=cal.k;cal=null;if(k==='dep'&&!ret.date)openCal('ret');else drawCal()}};
+  closePick=()=>{cal=null;drawCal()};draw()}
+let delArm=0;
+function confirmDlg(title,sub,ok){return new Promise(res=>{const el=$('cfm');$('cfmT').textContent=title;$('cfmS').textContent=sub||'';$('cfmOk').textContent=ok||'削除する';el.classList.add('on');
+  const done=v=>{el.classList.remove('on');$('cfmOk').onclick=null;$('cfmNo').onclick=null;el.onclick=null;res(v)};$('cfmOk').onclick=()=>done(true);$('cfmNo').onclick=()=>done(false);el.onclick=e=>{if(e.target===el)done(false)};setTimeout(()=>$('cfmNo').focus(),30)})}
+async function del(btn){const{kind,id}=editing;const t=trip();const it=kind==='trip'?S.trips.find(x=>x.id===id):S.items.find(x=>x.id===id);const nmx=(it&&(it.title||it.dest))||({trip:'この旅行',plan:'この予定',move:'この移動',book:'この予約',pack:'この持ち物',spend:'この支出'}[kind]||'この項目');
+  if(!await confirmDlg(`本当に「${nmx}」を削除していいですか？`,kind==='trip'?'予定・予約・持ち物・支出もすべて消えます。元に戻せません。':kind==='book'&&S.items.some(x=>x.kind==='plan'&&x.book===id)?'この予約から日程に入れた移動・予定も一緒に削除します。元に戻せません。':'削除すると元に戻せません。'))return;closeSheet();
+  if(kind==='trip'){const ids=S.itemsFor===id?S.items.map(i=>i.id):[];go('');for(const i of ids)await write('i/'+i,()=>itemRef(id,i).delete());write('t/'+id,()=>tripRef(id).delete());toast('旅行を削除しました')}
+  else{if(kind==='book')S.items.filter(x=>x.kind==='plan'&&x.book===id).forEach(x=>write('i/'+x.id,()=>itemRef(t.id,x.id).delete()));write('i/'+id,()=>itemRef(t.id,id).delete())}}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button,[data-open]');if(!b)return;const d=b.dataset;const t=trip();if(d.city!=null&&t&&writable()){cityEdit(t,d.city);return}if(d.bko){S.bkOpen=S.bkOpen===d.bko?null:d.bko;render();return}if(d.bkm){S.bkMenu=!S.bkMenu;render();return}if(d.bkv){S.bkv=d.bkv;S.bkMenu=false;render();return}if(d.bkf!=null&&d.bkk){const fr=b.closest('.bkf');S.bkfX=fr?fr.scrollLeft:null;try{localStorage.setItem(d.bkk,d.bkf)}catch(e){}render();return}
+  if(d.open){go('t-'+d.open);scrollTo(0,0);return}
+  if(d.sw){openSheet(d.sw);return}
+  if(d.img&&okImg(d.img)){$('imvImg').src='/_blob/'+d.img;$('imv').classList.add('on');return}
+  if(d.th){try{localStorage.setItem('shiori-theme',d.th)}catch(e){}applyTheme();openTheme();return}
+  if(d.a==='theme'||d.a==='settings'){openTheme();return}
+  if(d.mv){moveTrip(d.mv,+d.dir);return}
+  if(d.del){delTrip(d.del,b);return}
+  if(d.qx!=null){S.qa.items.splice(+d.qx,1);if(!S.qa.items.length)S.qa.items=null;qaRefresh();return}
+  if(d.qa==='mic'){if(!S.dict)return;if(S.dictOn){S.dict.stop().catch(()=>{})}else{S.dict.start().catch(e=>{const c=e&&e.code;if(c==='not_granted'){toast('マイクの使用が許可されていません');S.dict=null;qaRefresh()}else if(c==='unavailable'){S.dict=null;qaRefresh()}else if(c&&c!=='stopped'&&c!=='dismissed')toast('音声入力を始められませんでした')})}return}
+  if(d.qa){if(d.qa==='ok')qaCommit();else if(d.qa==='run')qaRun();else if(d.qa==='noimg'){qaClearImg(d.k!=null?+d.k:null);qaRefresh()}else if(d.qa==='pickimg'){openSheet('qa','book');const fi=$('qaFile');if(fi)fi.click()}else{S.qa.items=null;qaRefresh()}return}
+  if(d.pkv){S.pkv=d.pkv;try{localStorage.setItem('shiori-pkv',d.pkv)}catch(e){}render();return}
+  if(d.tab){S.tab=d.tab;render();scrollTo({top:0});return}
+  if(d.day){S.day=d.day==='none'?'none':d.day;render();return}
+  if(d.add){openSheet(d.add);return}
+  if(d.edit&&writable()){const it=S.items.find(i=>i.id===d.edit);if(it)openSheet(it.kind==='plan'&&it.ptype==='move'?'move':it.kind,it);return}
+  if(d.copy!=null){navigator.clipboard.writeText(d.copy).then(()=>toast('コピーしました'),()=>toast('コピーできませんでした'));return}
+  if(d.big!=null){$('bigtext').textContent=d.big;$('bigview').classList.add('on');return}
+  if(d.tpl&&t){const vw=pkView();const src=(d.tpl==='abr'?TPL_ABR:TPL_DOM).filter(x=>vw==='morn'?!!x[3]:(x[2]||'suit')===vw);const cur=S.items.filter(i=>i.kind==='pack');let na=0,nu=0;
+    src.forEach(([title,cat,bag,mo])=>{const ex=cur.find(i=>i.title===title);if(!ex){setItem(t.id,rid(),{kind:'pack',title,cat,bag:bag||'suit',morning:!!mo,done:false,by:'',at:Date.now()});na++}else if(!ex.bag){const n=Object.assign({},ex,{bag:bag||'suit',morning:!!mo,at:Date.now()});delete n.id;setItem(t.id,ex.id,n);nu++}});
+    toast(na||nu?[na?`${na}件追加`:'',nu?`${nu}件を振り分け`:''].filter(Boolean).join('・')+'しました':'すべて追加済みです');return}
+  const a=d.a;if(a==='home')go('');else if(a==='new-trip')openSheet('trip');else if(a==='edit-trip'&&t)openSheet('trip',t);else if(a==='close')closeSheet();else if(a==='del')del(b)});
+document.addEventListener('submit',e=>{if(e.target.id==='qaF'){e.preventDefault();qaRun()}});
+document.addEventListener('input',e=>{if(e.target.id==='qaIn')S.qa.text=e.target.value});
+document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.tick;if(!id)return;const t=trip(),it=S.items.find(i=>i.id===id);if(!t||!it)return;const done=e.target.checked;if(!!it.done===done)return;
+  write('i/'+id,()=>itemRef(t.id,id).update({done,by:done?(S.me||''):''}))});
+$('scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet()});
+$('bigclose').addEventListener('click',()=>$('bigview').classList.remove('on'));$('imvX').addEventListener('click',()=>{$('imv').classList.remove('on');$('imvImg').removeAttribute('src')});$('imv').addEventListener('click',e=>{if(e.target.id==='imv'){$('imv').classList.remove('on')}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();$('bigview').classList.remove('on')}});
+setInterval(()=>{const t=trip();if(S.view==='trip'&&t&&t.abroad&&!editing){const c=document.querySelector('.clock');if(c){const tz=curTz(t),b=c.querySelectorAll('b');b[0].textContent=nowIn(tz).time;b[1].textContent=nowIn('Asia/Tokyo').time}}},20000);
+
+/* ---------- 下のタブを常に画面内に ---------- */
+{const vv=window.visualViewport;const fixVb=()=>{if(!vv)return;const off=Math.max(0,Math.round(innerHeight-(vv.height+vv.offsetTop)));document.documentElement.style.setProperty('--vb',(off>300?0:off)+'px')};if(vv){vv.addEventListener('resize',fixVb);vv.addEventListener('scroll',fixVb)}addEventListener('scroll',fixVb,{passive:true});addEventListener('resize',fixVb);fixVb()}
+
+/* ---------- start ---------- */
+route();
+(async()=>{const C=window.claude;if(!C||!C.use){S.state='nodb';render();return}
+  const[db,user]=await Promise.all([C.use('db'),C.use('user')]);S.user=user;if(!db){S.state='nodb';render();return}S.db=db;C.use('sample').then(x=>{S.sample=x||null;render()},()=>{});C.use('assets').then(x=>{S.assets=x||null},()=>{});C.use('dictation').then(x=>{S.dict=x||null;if(S.dict){S.dict.onFinal(({text})=>{const q=S.qa;q.text=(q.text?q.text+text:text.replace(/^\s+/,''));const el=$('qaIn');if(el){el.value=q.text}});S.dict.onPartial(({text})=>{const p=$('qaPart');if(p)p.textContent=text});S.dict.onState(({state,reason})=>{S.dictOn=state!=='idle';const b=$('micB');if(b){b.classList.toggle('on',S.dictOn);b.setAttribute('aria-pressed',S.dictOn)}if(state==='idle'){const p=$('qaPart');if(p)p.textContent='';if(reason==='unavailable'){S.dict=null;qaRefresh()}}})}},()=>{});
+  if(user){try{S.me=await user.id()}catch(e){}try{const c=await user.can('data.write');S.canWrite=c===false?false:c}catch(e){}}
+  const timer=setTimeout(()=>{S.stale=true;if(S.state==='loading')S.state='ready';render()},10000);
+  db.collection('trips').onSnapshot(s=>{S.trips=s.docs.map(d=>Object.assign({id:d.id},d.data()));S.state='ready';if(!s.metadata.fromCache){clearTimeout(timer);S.stale=false}names();if(S.view==='trip'&&S.itemsFor!==S.tid)subItems(S.tid);if(S.view==='trip'&&!s.metadata.fromCache)joinTrip(trip());render()},
+    ()=>{clearTimeout(timer);S.state='ready';S.stale=true;render()});
+  if(S.view==='trip'&&S.tid)subItems(S.tid)})();
+}
+</script>
+</body>
+</html>
