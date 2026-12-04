@@ -126,6 +126,8 @@
         var lite=ms.filter(function(n){return /^gemini-\d+(\.\d+)?-flash-lite$/.test(n)}).sort(byVer);
         var fl=ms.filter(function(n){return /^gemini-\d+(\.\d+)?-flash$/.test(n)}).sort(byVer);
         fl=lite.slice(0,1).concat(fl.slice(0,2));
+        /* 新しいモデルが混んでいるときの予備：落ち着いている旧版も候補に入れる */
+        ['gemini-2.5-flash-lite','gemini-2.5-flash','gemini-2.0-flash'].forEach(function(n){if(ms.indexOf(n)>=0&&fl.indexOf(n)<0)fl.push(n)});
         if(!fl.length)fl=ms.filter(function(n){return /^gemini-.*flash/.test(n)&&!/(image|tts|audio|live|exp|thinking)/.test(n)}).sort(byVer).slice(0,3);
         return fl.length?fl:['gemini-2.5-flash'];
       }catch(e){return ['gemini-2.5-flash']}
@@ -143,12 +145,12 @@
       json:async function(prompt,o){
         o=o||{};var parts=[{text:prompt}];
         for(var i=0;i<(o.images||[]).length;i++){var bl=o.images[i];parts.push({inline_data:{mime_type:bl.type||'image/jpeg',data:await b64(bl)}})}
-        var models=(await pickModel(k)).slice(0,4);
+        var models=(await pickModel(k)).slice(0,6);
         /* 考える時間（thinking）を最小にして速くする。受け付けないモデルなら外して送り直す */
         var think=function(m){return /^gemini-2\.5/.test(m)?{thinkingBudget:0}:/^gemini-[3-9]/.test(m)?{thinkingLevel:'low'}:null};
         var mkBody=function(m,useThink){var g={responseMimeType:'application/json',temperature:0.2};var tc=useThink&&think(m);if(tc)g.thinkingConfig=tc;return JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:g})};
         var noThink={};
-        var r=null,last='',model='';
+        var r=null,last='',model='',busy=false;
         /* 混み合っている（503など）ときは、少し待ってやり直し、だめなら別のモデルで試す */
         outer:for(var mi=0;mi<models.length;mi++){
           model=models[mi];
@@ -162,12 +164,12 @@
             var t='';try{var ej=await r.json();t=ej&&ej.error&&(ej.error.status||ej.error.message)||''}catch(x){}
             last='Gemini '+r.status+(t?' '+t:'')+' / '+model;
             if(r.status===400&&!noThink[model]&&think(model)){noThink[model]=1;tr--;continue}
-            if(r.status===503||r.status===500||r.status===429){await new Promise(function(ok){setTimeout(ok,1000)});continue}
+            if(r.status===503||r.status===500||r.status===429){busy=true;if(tr===0)await new Promise(function(ok){setTimeout(ok,1500)});else break;continue}
             if(r.status===404||r.status===403)break;
             throw cerr('error',last);
           }
         }
-        if(!r||!r.ok)throw cerr(r&&r.status===429?'rate_limited':'error',last||'Gemini');
+        if(!r||!r.ok)throw cerr(busy?'rate_limited':'error',last||'Gemini');
         var j=await r.json();
         var c=(j.candidates||[])[0];var txt=c&&c.content&&c.content.parts?c.content.parts.map(function(p){return p.text||''}).join(''):'';
         if(!txt)throw cerr('empty_completion');
