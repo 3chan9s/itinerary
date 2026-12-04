@@ -109,6 +109,27 @@
 
   /* ---------- 読み取り（Gemini API） ---------- */
   function b64(blob){return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){res(String(fr.result).split(',')[1]||'')};fr.onerror=rej;fr.readAsDataURL(blob)})}
+  var GBASE='https://generativelanguage.googleapis.com/v1beta/';
+  var modelP=null;
+  /* そのキーで使えるモデルの中から、新しい Flash モデルを選ぶ */
+  function pickModel(k){
+    if(modelP)return modelP;
+    modelP=(async function(){
+      try{
+        var r=await fetch(GBASE+'models?pageSize=200',{headers:{'x-goog-api-key':k}});
+        if(!r.ok)return 'gemini-2.5-flash';
+        var j=await r.json();
+        var ms=(j.models||[]).filter(function(m){return (m.supportedGenerationMethods||[]).indexOf('generateContent')>=0}).map(function(m){return String(m.name||'').replace(/^models\//,'')});
+        var fl=ms.filter(function(n){return /^gemini-\d+(\.\d+)?-flash$/.test(n)});
+        if(!fl.length)fl=ms.filter(function(n){return /^gemini-.*flash/.test(n)&&!/(image|tts|audio|live|lite|exp|preview|thinking)/.test(n)});
+        if(!fl.length)fl=ms.filter(function(n){return /^gemini-.*flash/.test(n)});
+        var ver=function(n){var m=/gemini-(\d+(?:\.\d+)?)/.exec(n);return m?parseFloat(m[1]):0};
+        fl.sort(function(a,b){return ver(b)-ver(a)});
+        return fl[0]||'gemini-2.5-flash';
+      }catch(e){return 'gemini-2.5-flash'}
+    })();
+    return modelP;
+  }
   function makeSample(){
     var k=getKey();if(!k)return null;
     return Object.freeze({
@@ -116,11 +137,12 @@
       json:async function(prompt,o){
         o=o||{};var parts=[{text:prompt}];
         for(var i=0;i<(o.images||[]).length;i++){var bl=o.images[i];parts.push({inline_data:{mime_type:bl.type||'image/jpeg',data:await b64(bl)}})}
+        var model=await pickModel(k);
         var r;
-        try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:{responseMimeType:'application/json',temperature:0.2}})})}
-        catch(e){throw cerr('error')}
+        try{r=await fetch(GBASE+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:{responseMimeType:'application/json',temperature:0.2}})})}
+        catch(e){throw cerr('error','通信できませんでした')}
         if(r.status===429)throw cerr('rate_limited');
-        if(!r.ok)throw cerr('error','Gemini '+r.status);
+        if(!r.ok){var t='';try{var ej=await r.json();t=ej&&ej.error&&(ej.error.status||ej.error.message)||''}catch(x){}throw cerr('error','Gemini '+r.status+(t?' '+t:'')+' / '+model)}
         var j=await r.json();
         var c=(j.candidates||[])[0];var txt=c&&c.content&&c.content.parts?c.content.parts.map(function(p){return p.text||''}).join(''):'';
         if(!txt)throw cerr('empty_completion');
