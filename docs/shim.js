@@ -279,40 +279,45 @@
     });
   }
   /* ---------- Gemini ---------- */
-  async function geminiJson(k,prompt,o){{
-      {
-        var parts=[{text:prompt}];
-        for(var i=0;i<(o.images||[]).length;i++){var bl=o.images[i];parts.push({inline_data:{mime_type:bl.type||'image/jpeg',data:await b64(bl)}})}
-        var models=(await pickModel(k)).slice(0,6);
-        /* 考える時間（thinking）を最小にして速くする。受け付けないモデルなら外して送り直す */
-        var think=function(m){return /^gemini-2\.5/.test(m)?{thinkingBudget:0}:/^gemini-[3-9]/.test(m)?{thinkingLevel:'low'}:null};
-        var mkBody=function(m,useThink){var g={responseMimeType:'application/json',temperature:0.2};var tc=useThink&&think(m);if(tc)g.thinkingConfig=tc;return JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:g})};
-        var noThink={};
-        var r=null,last='',model='',busy=false;
-        /* 混み合っている（503など）ときは、少し待ってやり直し、だめなら別のモデルで試す */
-        outer:for(var mi=0;mi<models.length;mi++){
-          model=models[mi];
-          for(var tr=0;tr<2;tr++){
-            status(model.replace(/^gemini-/,'')+(tr||mi?' で再試行':''));
-            var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},40000);
-            try{r=await fetch(GBASE+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:mkBody(model,!noThink[model]),signal:ac.signal})}
-            catch(e){r=null;last=e&&e.name==='AbortError'?'40秒たっても返事がありませんでした / '+model:'通信できませんでした';clearTimeout(tm);if(e&&e.name==='AbortError')break;continue}
-            clearTimeout(tm);
-            if(r.ok)break outer;
-            var t='';try{var ej=await r.json();t=ej&&ej.error&&(ej.error.status||ej.error.message)||''}catch(x){}
-            last='Gemini '+r.status+(t?' '+t:'')+' / '+model;
-            if(r.status===400&&!noThink[model]&&think(model)){noThink[model]=1;tr--;continue}
-            if(r.status===503||r.status===500||r.status===429){busy=true;if(tr===0)await new Promise(function(ok){setTimeout(ok,1500)});else break;continue}
-            if(r.status===404||r.status===403)break;
-            throw cerr('error',last);
-          }
-        }
-        if(!r||!r.ok)throw cerr(busy?'rate_limited':'error',last||'Gemini');
-        var j=await r.json();
-        var c=(j.candidates||[])[0];var txt=c&&c.content&&c.content.parts?c.content.parts.map(function(p){return p.text||''}).join(''):'';
-        return parseJ(txt);
-      }
-  }}
+  async function geminiJson(k,prompt,o){
+    var parts=[{text:prompt}];
+    for(var i=0;i<(o.images||[]).length;i++){var bl=o.images[i];parts.push({inline_data:{mime_type:bl.type||'image/jpeg',data:await b64(bl)}})}
+    var models=(await pickModel(k)).slice(0,5);
+    /* 考える時間（thinking）を最小にして速くする。受け付けないモデルなら外して送り直す */
+    var think=function(m){return /^gemini-2\.5/.test(m)?{thinkingBudget:0}:/^gemini-[3-9]/.test(m)?{thinkingLevel:'low'}:null};
+    var mkBody=function(m,useThink){var g={responseMimeType:'application/json',temperature:0.2};var tc=useThink&&think(m);if(tc)g.thinkingConfig=tc;return JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:g})};
+    /* 1つ目のモデルの返事が遅い・混んでいるときは、待たずに次のモデルにも同時に頼み、先に返ってきた方を使う。全体で60秒まで */
+    return await new Promise(function(resolve,reject){
+      var idx=0,inflight=0,finished=false,last='',busy=false,ctrls=[],timers=[];
+      var end=function(){finished=true;ctrls.forEach(function(c){try{c.abort()}catch(e){}});timers.forEach(clearTimeout)};
+      var maybeFail=function(){if(!finished&&inflight===0&&idx>=models.length){end();reject(cerr(busy?'rate_limited':'error',last||'Gemini'))}};
+      var run=async function(m,useThink,ac){
+        var tm=setTimeout(function(){ac.abort()},30000);
+        try{
+          var r=await fetch(GBASE+'models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:mkBody(m,useThink),signal:ac.signal});
+          clearTimeout(tm);
+          if(r.ok){var j=await r.json();var c=(j.candidates||[])[0];var txt=c&&c.content&&c.content.parts?c.content.parts.map(function(p){return p.text||''}).join(''):'';return{ok:true,val:parseJ(txt)}}
+          var t='';try{var ej=await r.json();t=ej&&ej.error&&(ej.error.status||ej.error.message)||''}catch(x){}
+          if(r.status===400&&useThink&&think(m))return run(m,false,ac);
+          if(r.status===503||r.status===500||r.status===429)busy=true;
+          return{ok:false,msg:'Gemini '+r.status+(t?' '+t:'')+' / '+m};
+        }catch(e){clearTimeout(tm);if(e&&e.code)return{ok:false,msg:e.message,err:e};return{ok:false,msg:e&&e.name==='AbortError'?'返事がありませんでした / '+m:'通信できませんでした'}}
+      };
+      var launch=function(){
+        if(finished||idx>=models.length)return;var m=models[idx++];inflight++;status(m.replace(/^gemini-/,'')+(idx>1?' で再試行':''));
+        var ac=new AbortController();ctrls.push(ac);
+        run(m,true,ac).then(function(res){inflight--;if(finished)return;
+          if(res.ok){end();resolve(res.val);return}
+          last=res.msg;launch();maybeFail()});
+      };
+      launch();
+      /* 10秒ごとに、まだ返事がなければ次のモデルにも頼む（同時に2つまで） */
+      var hedge=function(){if(finished)return;if(inflight<2)launch();timers.push(setTimeout(hedge,10000))};
+      timers.push(setTimeout(hedge,10000));
+      timers.push(setTimeout(function(){if(finished)return;end();reject(cerr('timeout'))},60000));
+    });
+  }
+
 
   /* ---------- 音声入力（ブラウザの音声認識） ---------- */
   function makeDict(){
