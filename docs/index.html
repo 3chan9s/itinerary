@@ -907,7 +907,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-ope
 document.addEventListener('submit',e=>{if(e.target.id==='qaF'){e.preventDefault();qaRun()}});
 document.addEventListener('input',e=>{if(e.target.id==='qaIn')S.qa.text=e.target.value});
 document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.tick;if(!id)return;const t=trip(),it=S.items.find(i=>i.id===id);if(!t||!it)return;const done=e.target.checked;if(!!it.done===done)return;
-  write('i/'+id,()=>itemRef(t.id,id).update({done,by:done?(S.me||''):''}))});
+  it.done=done;it.by=done?(S.me||''):'';render();write('i/'+id,()=>itemRef(t.id,id).update({done,by:done?(S.me||''):''}))});
 $('scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet()});
 new MutationObserver(()=>{const h=$('sheet').querySelector('h3.sh3');if(h&&!h.querySelector('.shx'))h.insertAdjacentHTML('beforeend','<button type="button" class="shx" data-a="close" aria-label="閉じる">×</button>')}).observe($('sheet'),{childList:true,subtree:true});
 $('bigclose').addEventListener('click',()=>$('bigview').classList.remove('on'));$('imvX').addEventListener('click',()=>{$('imv').classList.remove('on');$('imvImg').removeAttribute('src')});$('imv').addEventListener('click',e=>{if(e.target.id==='imv'){$('imv').classList.remove('on')}});
