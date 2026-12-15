@@ -364,7 +364,7 @@
   function ownerOf(v){var m=Array.isArray(v.members)?v.members:[];return v.by||m[0]||''}
   function pName(u){var x=cache.get('people/'+u);return (x&&x.name)||'名前のない人'}
   window.__inviteBox=function(v,it){
-    if(!it||!v||!v.inv)return '<div class="f" style="margin-top:6px"><span>一緒に使う人</span><p class="hint" style="margin:0">保存すると、招待リンクを作れます。</p></div>';
+    if(!it||!v||!v.inv)return '<div class="f" style="margin-top:6px"><span>共有メンバー</span><p class="hint" style="margin:0">保存すると、招待リンクを作れます。</p></div>';
     var me=window.__uid||'',own=ownerOf(v),isOwn=me&&me===own,locked=v.locked===true;
     var u=location.origin+location.pathname+'#j-'+v.id+'-'+v.inv+(cfg?'~'+encCfg(cfg):'');var ms=Array.isArray(v.members)?v.members:[];
     var rows=ms.map(function(x){
@@ -374,7 +374,7 @@
     var lock=isOwn?'<label class="mbl"><span><b>ロック</b><small>オンにすると、新しい人が招待リンクから参加できなくなります</small></span><input type="checkbox" role="switch" class="tgl" data-mlock="'+esc(v.id)+'" '+(locked?'checked':'')+' aria-label="ロック"></label>':'';
     var link=locked?'<p class="hint" style="margin:8px 0 0">ロック中のため、新しい人は参加できません。'+(isOwn?'':'参加者を増やしたいときは作成者に頼んでください。')+'</p>'
       :'<p class="hint" style="margin:8px 0 8px">招待リンクを開いてGoogleでログインした人が、この旅行を見たり編集したりできます。リンクを知っている人は誰でも参加できるので、送る相手に気をつけてください。ほかの旅行は見えません。</p><button type="button" class="btn ghost wide" data-copy="'+esc(u)+'">招待リンクをコピー</button>';
-    return '<div class="f mbox" style="margin-top:6px"><span>一緒に使う人（いま'+ms.length+'人）</span><div class="mbs">'+rows+'</div>'+lock+link+'</div>';
+    return '<div class="f mbox" style="margin-top:6px"><span>共有メンバー（'+ms.length+'人）</span><div class="mbs">'+rows+'</div>'+lock+link+'</div>';
   };
   function mbCss(){if(document.getElementById('mbcss'))return;var st=document.createElement('style');st.id='mbcss';st.textContent='.mbs{display:grid;gap:6px;margin:2px 0 10px}.mbr{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 8px 4px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.mbox .mbr span.mbn{display:block;flex:1;min-width:0;margin:0;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mbt{font-size:12px;color:var(--mute);font-weight:700}.mbx{border:1px solid var(--line);background:var(--card);color:#e5484d;font:700 13px/1 inherit;padding:7px 12px;border-radius:10px}.mbl{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);cursor:pointer}.mbox .mbl span{display:block;flex:1;min-width:0;margin:0;font-weight:400}.tgl{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:51px;height:31px;margin:0;border-radius:31px;background:#7a7f8c;border:0;cursor:pointer;transition:background .2s}.tgl::before{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}.tgl:checked{background:var(--c)}.tgl:checked::before{transform:translateX(20px)}.tgl:focus-visible{outline:2px solid var(--c);outline-offset:2px}.mbl b{display:block;font-size:15px}.mbl small{display:block;font-size:12px;color:var(--mute);margin-top:2px}';document.head.appendChild(st)}
   if(document.head)mbCss();else document.addEventListener('DOMContentLoaded',mbCss);
@@ -387,7 +387,7 @@
     if(!confirm(nm+' さんをこの旅行から外しますか？\n外すと、この旅行の日程などは見られなくなります。招待リンクも新しくなり、前のリンクは使えなくなります。'))return;
     x.disabled=true;
     ready.then(function(b){if(!b)throw 0;var F=b.F;var upd={members:F.arrayRemove(who),inv:rnd(16)};upd['joins.'+who]=F.deleteField();return F.updateDoc(F.doc(b.fs,'trips',id),upd)})
-      .then(function(){var row=x.closest('.mbr');if(row)row.remove();var h=document.querySelector('.mbox>span');if(h){var n=document.querySelectorAll('.mbox .mbr').length;h.textContent='一緒に使う人（いま'+n+'人）'}var cp=document.querySelector('.mbox [data-copy]');if(cp)cp.remove();var hp=document.querySelector('.mbox>.hint');if(hp)hp.textContent='招待リンクが新しくなりました。閉じてもう一度開くと、新しいリンクをコピーできます。';flash(nm+' さんを外しました')})
+      .then(function(){var row=x.closest('.mbr');if(row)row.remove();var h=document.querySelector('.mbox>span');if(h){var n=document.querySelectorAll('.mbox .mbr').length;h.textContent='共有メンバー（'+n+'人）'}var cp=document.querySelector('.mbox [data-copy]');if(cp)cp.remove();var hp=document.querySelector('.mbox>.hint');if(hp)hp.textContent='招待リンクが新しくなりました。閉じてもう一度開くと、新しいリンクをコピーできます。';flash(nm+' さんを外しました')})
       .catch(function(){x.disabled=false;flash('外せませんでした（Firestore のルールを最新にしてください）')});
   });
   var HELP={
