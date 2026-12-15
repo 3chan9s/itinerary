@@ -126,7 +126,7 @@
     var user=await new Promise(function(res){
       AU.onAuthStateChanged(auth,function(u){if(u){hideLogin();res(u)}else showLogin(AU,auth)});
     });
-    var uid=user.uid;
+    var uid=user.uid;window.__uid=uid;
     try{await F.setDoc(F.doc(fs,'people',uid),{name:user.displayName||(user.email||'').split('@')[0]||'',at:Date.now()},{merge:true})}catch(e){}
     /* 招待リンク（#j-旅行ID-招待コード）で開いたときは、その旅行に参加する */
     var m=JOIN;
@@ -153,7 +153,7 @@
           d=Object.assign({},d);
           if(isTrip){
             var old=cache.get(path);
-            if(old){if(old.inv&&!d.inv)d.inv=old.inv;if(old.joins&&!d.joins)d.joins=old.joins}
+            if(old){if(old.inv&&!d.inv)d.inv=old.inv;if(old.joins&&!d.joins)d.joins=old.joins;if(old.locked&&d.locked==null)d.locked=true;if(old.by&&!d.by)d.by=old.by}
             if(!d.inv)d.inv=rnd(16);
             d.members=Array.isArray(d.members)?d.members.slice():[];
             if(d.members.indexOf(uid)<0)d.members.push(uid);
@@ -360,11 +360,36 @@
       +row('gemini','写真・文章の読み取り（AI）',getKey()?aiName(getAi()):'未設定')
       +(configured?row('logout','<b style="color:#e5484d;font-size:15px">ログアウト</b>',''):'');
   };
+  function flash(m){try{toast(m)}catch(e){alert(m)}}
+  function ownerOf(v){var m=Array.isArray(v.members)?v.members:[];return v.by||m[0]||''}
+  function pName(u){var x=cache.get('people/'+u);return (x&&x.name)||'名前のない人'}
   window.__inviteBox=function(v,it){
     if(!it||!v||!v.inv)return '<div class="f" style="margin-top:6px"><span>一緒に使う人</span><p class="hint" style="margin:0">保存すると、招待リンクを作れます。</p></div>';
-    var u=location.origin+location.pathname+'#j-'+v.id+'-'+v.inv+(cfg?'~'+encCfg(cfg):'');var n=Array.isArray(v.members)?v.members.length:1;
-    return '<div class="f" style="margin-top:6px"><span>一緒に使う人（いま'+n+'人）</span><p class="hint" style="margin:0 0 8px">招待リンクを開いてGoogleでログインした人が、この旅行を見たり編集したりできます。リンクを知っている人は誰でも参加できるので、送る相手に気をつけてください。ほかの旅行は見えません。</p><button type="button" class="btn ghost wide" data-copy="'+esc(u)+'">招待リンクをコピー</button></div>';
+    var me=window.__uid||'',own=ownerOf(v),isOwn=me&&me===own,locked=v.locked===true;
+    var u=location.origin+location.pathname+'#j-'+v.id+'-'+v.inv+(cfg?'~'+encCfg(cfg):'');var ms=Array.isArray(v.members)?v.members:[];
+    var rows=ms.map(function(x){
+      return '<div class="mbr"><span class="mbn">'+esc(pName(x))+(x===me&&x!==own?'（自分）':'')+'</span>'+(x===own?'<small class="mbt">作成者</small>':'')
+        +(isOwn&&x!==own?'<button type="button" class="mbx" data-mrm="'+esc(x)+'" data-mnm="'+esc(pName(x))+'">外す</button>':'')+'</div>';
+    }).join('');
+    var lock=isOwn?'<label class="mbl"><input type="checkbox" data-mlock="'+esc(v.id)+'" '+(locked?'checked':'')+'><span><b>ロックする</b><small>新しい人が招待リンクから参加できなくなります</small></span></label>':'';
+    var link=locked?'<p class="hint" style="margin:8px 0 0">ロック中のため、新しい人は参加できません。'+(isOwn?'':'参加者を増やしたいときは作成者に頼んでください。')+'</p>'
+      :'<p class="hint" style="margin:8px 0 8px">招待リンクを開いてGoogleでログインした人が、この旅行を見たり編集したりできます。リンクを知っている人は誰でも参加できるので、送る相手に気をつけてください。ほかの旅行は見えません。</p><button type="button" class="btn ghost wide" data-copy="'+esc(u)+'">招待リンクをコピー</button>';
+    return '<div class="f mbox" style="margin-top:6px"><span>一緒に使う人（いま'+ms.length+'人）</span><div class="mbs">'+rows+'</div>'+lock+link+'</div>';
   };
+  function mbCss(){if(document.getElementById('mbcss'))return;var st=document.createElement('style');st.id='mbcss';st.textContent='.mbs{display:grid;gap:6px;margin:2px 0 10px}.mbr{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 8px 4px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.mbox .mbr span.mbn{display:block;flex:1;min-width:0;margin:0;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mbt{font-size:12px;color:var(--mute);font-weight:700}.mbx{border:1px solid var(--line);background:var(--card);color:#e5484d;font:700 13px/1 inherit;padding:7px 12px;border-radius:10px}.mbl{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.mbl input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--c);flex:none}.mbox .mbl span{display:block;margin:0;font-weight:400}.mbl b{display:block;font-size:15px}.mbl small{display:block;font-size:12px;color:var(--mute);margin-top:2px}';document.head.appendChild(st)}
+  if(document.head)mbCss();else document.addEventListener('DOMContentLoaded',mbCss);
+  function tripIdNow(){var m=/#t-([^&]+)/.exec(location.hash);return m?decodeURIComponent(m[1]):''}
+  document.addEventListener('change',function(e){var x=e.target;if(!x||!x.dataset||x.dataset.mlock==null)return;var id=x.dataset.mlock||tripIdNow(),on=x.checked;
+    ready.then(function(b){if(!b)throw 0;return b.F.updateDoc(b.F.doc(b.fs,'trips',id),{locked:on})}).then(function(){var c=cache.get('trips/'+id);if(c)c.locked=on;var cp=document.querySelector('.mbox [data-copy]');if(cp)cp.style.display=on?'none':'';var hp=document.querySelector('.mbox>.hint');if(hp){if(!hp.dataset.org)hp.dataset.org=hp.textContent;hp.textContent=on?'ロック中のため、新しい人は参加できません。':hp.dataset.org}flash(on?'ロックしました。新しい人は参加できません':'ロックを外しました')}).catch(function(){x.checked=!on;flash('変更できませんでした（Firestore のルールを最新にしてください）')});
+  });
+  document.addEventListener('click',function(e){var x=e.target&&e.target.closest&&e.target.closest('[data-mrm]');if(!x)return;e.preventDefault();var who=x.dataset.mrm,nm=x.dataset.mnm||'この人';
+    var id=(document.querySelector('[data-mlock]')||{}).dataset;id=(id&&id.mlock)||tripIdNow();
+    if(!confirm(nm+' さんをこの旅行から外しますか？\n外すと、この旅行の日程などは見られなくなります。招待リンクも新しくなり、前のリンクは使えなくなります。'))return;
+    x.disabled=true;
+    ready.then(function(b){if(!b)throw 0;var F=b.F;var upd={members:F.arrayRemove(who),inv:rnd(16)};upd['joins.'+who]=F.deleteField();return F.updateDoc(F.doc(b.fs,'trips',id),upd)})
+      .then(function(){var row=x.closest('.mbr');if(row)row.remove();var h=document.querySelector('.mbox>span');if(h){var n=document.querySelectorAll('.mbox .mbr').length;h.textContent='一緒に使う人（いま'+n+'人）'}var cp=document.querySelector('.mbox [data-copy]');if(cp)cp.remove();var hp=document.querySelector('.mbox>.hint');if(hp)hp.textContent='招待リンクが新しくなりました。閉じてもう一度開くと、新しいリンクをコピーできます。';flash(nm+' さんを外しました')})
+      .catch(function(){x.disabled=false;flash('外せませんでした（Firestore のルールを最新にしてください）')});
+  });
   var HELP={
     gemini:{ph:'AQ.… または AIza…',url:'https://aistudio.google.com/apikey',site:'Google AI Studio のAPIキーのページ',
       steps:['を開き、Googleアカウントでログインします。','「APIキーを作成」を押します。プロジェクトを聞かれたら「Default Gemini Project」などを選びます。','できたキーの横のコピーボタンを押して、下の欄に貼り付けて「保存」します。'],
