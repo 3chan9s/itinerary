@@ -226,7 +226,7 @@ main.trip{padding-bottom:calc(150px + max(8px,env(safe-area-inset-bottom)))}
 .rows .r{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
 html,body{overscroll-behavior-y:none}
 .vlist{margin-top:8px}.vlist .chk{min-height:40px}.vlist .chk input:disabled{opacity:.6}
-.tabs,.fabp,.fab{translate:0 calc(var(--vb,0px) * -1)}
+.tabs,.fabp,.fab{translate:0 calc(var(--vb,0px) * -1)}.fabp{font-size:0!important;line-height:0!important}.fabp::before,.fabp::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:3px;border-radius:2px;background:currentColor;transform:translate(-50%,-50%)}.fabp::after{transform:translate(-50%,-50%) rotate(90deg)}.fabp.fab{background:light-dark(#2f3440,#4a5162);color:#fff}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:max(8px,env(safe-area-inset-bottom))}
 .tabs .wrap{display:grid;grid-template-columns:repeat(4,1fr);padding:0}
 .tabs button{border:0;background:none;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mute)}
